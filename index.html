@@ -300,7 +300,7 @@
 <aside>
   <header class="top">
     <h1>letseetheworld <span style="font-weight:500">PhotoViewer</span></h1>
-    <span id="ver" class="hint" title="Версия страницы. Если после обновления на GitHub она старая — Ctrl+F5">v2026-11-23.5</span>
+    <span id="ver" class="hint" title="Версия страницы. Если после обновления на GitHub она старая — Ctrl+F5">v2026-11-23.6</span>
   </header>
 
   <section class="card">
@@ -2474,7 +2474,9 @@ const Show = (() => {
   }
   // Шаг по порядку показа. После прогулки по карте — от текущего фото, если оно есть в наборе
   function step(d) {
-    if (shown && list[idx] !== shown) {
+    // после прогулки по карте (←/→) — продолжаем от показанного фото; иначе от текущей позиции
+    // (пока новый кадр грузится, на экране ещё старый — без этого быстрые нажатия «терялись»)
+    if (walk && shown && list[idx] !== shown) {
       const j = list.findIndex(x => x.key === shown.key);
       if (j >= 0) idx = j;
     }
