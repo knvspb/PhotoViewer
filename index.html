@@ -66,6 +66,14 @@
   .orow > span { font-size: 11px; color: var(--muted); }
   .orow .chips { margin-top: 0; }
   .seg.corner label { padding: 1px 5px; font-size: 11px; }
+  #playOpts:not(:has(input[name=mode][value=smart]:checked)) .smartcfg { display: none; }
+  #playOpts:has(input[name=mode][value=smart]:checked) .nlab { display: none; }
+  .smartcfg { margin: 4px 0 0 68px; font-size: 12px; }
+  .smartcfg summary { cursor: pointer; color: var(--accent); }
+  .smgrid { border-collapse: collapse; margin: 4px 0; white-space: nowrap; }
+  .smgrid td, .smgrid th { padding: 2px 8px 2px 0; text-align: left; }
+  .smgrid th { font-weight: 500; font-size: 10.5px; color: var(--muted); }
+  .smgrid input[type=number].inl { width: 40px; }
   .sel-l { margin-left: 68px; }
   #playOpts:not(:has(#auto:checked)) .chip:has(#interval) { opacity: .45; }
   #filterCard:not(:has(#hideSim:checked)) #simThr, #filterCard:not(:has(#hideSim:checked)) #simVal { opacity: .4; }
@@ -292,7 +300,7 @@
 <aside>
   <header class="top">
     <h1>letseetheworld <span style="font-weight:500">PhotoViewer</span></h1>
-    <span id="ver" class="hint" title="Версия страницы. Если после обновления на GitHub она старая — Ctrl+F5">v2026-11-23.4</span>
+    <span id="ver" class="hint" title="Версия страницы. Если после обновления на GitHub она старая — Ctrl+F5">v2026-11-23.5</span>
   </header>
 
   <section class="card">
@@ -334,10 +342,21 @@
           <label title="Полностью случайно, без повторов"><input type="radio" name="mode" value="random">Случайно</label>
           <label title="По порядку со случайным шагом, в среднем N (например 1, 10, 15, 23…); дойдя до конца — новый проход по ещё не показанным">
             <input type="radio" name="mode" value="nth">Шаг</label>
-          <label title="Умный: равномерно по времени съёмки — часы, где фото немного, показываются целиком, а «густые» часы прореживаются в среднем в N раз (случайный выбор). Идёт по времени. N = 1 — все фото">
+          <label title="Умный: прореживание по частоте съёмки — редкие фото показываются все, а при частой съёмке — каждое T-е (настройки ниже). Идёт по времени">
             <input type="radio" name="mode" value="smart">Умный</label>
           <label class="nlab" title="Средний шаг N для режимов «Шаг» и «Умный»">N<input type="number" id="nth" min="1" max="1000" value="5" class="inl"></label>
         </div></div>
+      <details class="smartcfg">
+        <summary>Настройка умного режима</summary>
+        <table class="smgrid" title="Частота — сколько фото снято в окне вокруг каждого фото">
+          <tr><td>Окно</td><td colspan="3"><input type="number" id="smW" min="1" max="1440" value="10" class="inl"> мин</td></tr>
+          <tr><th></th><th>фото за окно</th><th>показывать</th></tr>
+          <tr><td>Редкие</td><td>≤ <input type="number" id="smP1" min="1" max="9999" value="1" class="inl"></td><td>каждое <input type="number" id="smT1" min="1" max="999" value="1" class="inl"></td></tr>
+          <tr><td>Обычные</td><td>≤ <input type="number" id="smP2" min="1" max="9999" value="15" class="inl"></td><td>каждое <input type="number" id="smT2" min="1" max="999" value="3" class="inl"></td></tr>
+          <tr><td>Частые</td><td>&gt; <b id="smP2b">15</b></td><td>каждое <input type="number" id="smT3" min="1" max="999" value="7" class="inl"></td></tr>
+        </table>
+        <div class="hint">«Фото за окно» — сколько снято в интервале ±½ окна вокруг фото. «Каждое 1» — показывать все.</div>
+      </details>
       <div class="orow"><span>Сортировка</span>
         <div class="row" style="gap:6px;flex-wrap:nowrap">
           <div class="seg grow">
@@ -361,6 +380,12 @@
           <label class="chip" title="Крупно «город — дата»: город по геометке через OpenStreetMap (Nominatim)"><input type="checkbox" id="placeOn">Город и дата</label>
           <label class="chip" title="Значок RAW в углу кадра"><input type="checkbox" id="rawBadgeOn">RAW</label>
           <label class="chip" title="Полупрозрачная таблица метаданных: камера, объектив, экспозиция, GPS, файл… (E)"><input type="checkbox" id="metaOn">Метаданные</label>
+        </div></div>
+      <div class="orow"><span>Альбомные</span>
+        <div class="seg">
+          <label title="Целиком, с полями по краям"><input type="radio" name="landFit" value="contain" checked>Вписать</label>
+          <label title="На весь экран (16:9) без искажений — края кадра по высоте обрезаются"><input type="radio" name="landFit" value="cover">Заполнить</label>
+          <label title="Растянуть точно под экран (16:9) — пропорции искажаются"><input type="radio" name="landFit" value="fill">Растянуть</label>
         </div></div>
       <div class="orow"><span>Крупно</span>
         <div class="chips sm">
@@ -1139,7 +1164,8 @@ function cmpPaths(a, b) {
 
 // Кэш списков файлов: сбрасывается при любом изменении папок/отметок/опций
 const listCache = new Map();
-function dropListCache() { listCache.clear(); }
+let listVer = 0;
+function dropListCache() { listCache.clear(); listVer++; }
 // scope: 'checked' — отмеченные папки; 'all' — всё без учёта отметок; 'selected' — выбранная папка с подпапками
 // cached: взять готовый список, если он есть (для быстрого просмотра); иначе — читать папки заново
 async function collect(scope = 'checked', { cached = false, nofilter = false } = {}) {
@@ -1206,34 +1232,46 @@ async function collectFresh(scope) {
 function buildPlaylist(all, mode, n) {
   if (mode === 'random') return shuffle(all.slice());
   if (mode === 'nth') return strideOrder(all, n, -1);
-  if (mode === 'smart') return timeSpread(all, n);                        // перед этим — await preparePlaylist (даты)
+  if (mode === 'smart') return smartPick(all);                            // перед этим — await preparePlaylist (даты)
   return all.slice();
 }
 // Для «умного» режима сначала нужно посчитать серии (асинхронно, с кэшем)
 async function preparePlaylist(all, mode, onProgress) {
   if (mode === 'smart') await ensureMeta(all, (d, n) => onProgress && onProgress(`Чтение дат съёмки: ${d} / ${n}`));
 }
-// «Умный»: равномерно по времени съёмки. Фото делятся по часам каждого дня; час, где фото не больше медианы
-// (обычного для этого набора количества), показывается целиком, а сверх медианы — в среднем каждое N-е
-// (случайный, но равномерно разнесённый по часу выбор). Порядок — по времени. N = 1 — все фото.
+// «Умный»: прореживание по частоте съёмки. Для каждого фото считаем, сколько фото снято в окне ±W/2 вокруг него:
+// ≤ P1 — «редкие» (каждое T1-е), ≤ P2 — «обычные» (каждое T2-е), больше — «частые» (каждое T3-е). Внутри подряд
+// идущих фото одного класса берётся одно случайное из каждых T (неполный хвост — с вероятностью длина/T). По времени.
 const tsecOf = (e) => { const m = /^(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d):(\d\d)/.exec((metaMem.get(e.key) || {}).date || ''); return m ? Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6]) / 1000 : null; };
-function timeSpread(all, n) {
+function smartPick(all) {
+  const c = smartCfg(), half = c.W * 30;
   const items = all.map((e, i) => ({ e, i, t: tsecOf(e) }));
-  const dated = items.filter(x => x.t != null).sort((a, b) => a.t - b.t || a.i - b.i), undated = items.filter(x => x.t == null).map(x => x.e);
-  const buckets = [];
-  for (const x of dated) { const h = Math.floor(x.t / 3600); if (!buckets.length || buckets[buckets.length - 1].h !== h) buckets.push({ h, a: [] }); buckets[buckets.length - 1].a.push(x.e); }
-  const counts = buckets.map(b => b.a.length).sort((a, b) => a - b), med = counts.length ? counts[Math.floor(counts.length / 2)] : 1;
-  const out = []; out.timeInfo = { hours: buckets.length, median: med };
-  for (const b of buckets) {
-    const c = b.a.length;
-    let k = c;
-    if (n > 1 && c > med) { const x = med + (c - med) / n; k = Math.floor(x) + (Math.random() < x % 1 ? 1 : 0); }
-    if (k >= c) { out.push(...b.a); continue; }
-    for (let j = 0; j < k; j++) out.push(b.a[Math.min(c - 1, Math.floor((j + Math.random()) * c / k))]);   // по одному из k равных отрезков часа
+  const dated = items.filter(x => x.t != null).sort((a, b) => a.t - b.t || a.i - b.i), undated = items.filter(x => x.t == null);
+  let lo = 0, hi = 0;
+  for (const x of dated) {                                   // плотность — два указателя по отсортированному времени
+    while (dated[lo].t < x.t - half) lo++;
+    while (hi < dated.length && dated[hi].t <= x.t + half) hi++;
+    const d = hi - lo; x.cls = d <= c.P1 ? 1 : d <= c.P2 ? 2 : 3;
   }
-  const res = out.concat(n > 1 ? strideOrder(undated, n, -1, true) : undated);  // без даты — в конце
-  res.timeInfo = out.timeInfo;
-  return res;
+  for (const x of undated) x.cls = 2;                        // без даты — как «обычные», в конце
+  const seq = dated.concat(undated), out = [], st = { 1: [0, 0], 2: [0, 0], 3: [0, 0] };
+  for (let k = 0; k < seq.length;) {
+    let j = k; while (j < seq.length && seq[j].cls === seq[k].cls) j++;
+    const cls = seq[k].cls, T = c['T' + cls];
+    for (let b0 = k; b0 < j; b0 += T) {
+      const len = Math.min(T, j - b0);
+      st[cls][0] += len;
+      if (len < T && Math.random() >= len / T) continue;      // неполный блок — чтобы в среднем было ровно каждое T-е
+      out.push(seq[b0 + Math.floor(Math.random() * len)].e); st[cls][1]++;
+    }
+    k = j;
+  }
+  out.smartInfo = st;
+  return out;
+}
+function smartSummary(list, total) {
+  const s = list.smartInfo || {}, f = (k, n) => s[k] && s[k][0] ? `${n} ${s[k][1]} из ${s[k][0]}` : '';
+  return `Умный: ${list.length} из ${total} · ` + [f(1, 'редкие'), f(2, 'обычные'), f(3, 'частые')].filter(Boolean).join(', ');
 }
 
 // Режим «по порядку со случайным шагом»: идём по списку вперёд, шаг случайный, равномерно 1…2N−1 (среднее = N).
@@ -1370,10 +1408,11 @@ function buildFrom(all, mode, n, startKey) {
   if (mode === 'random') { const rest = all.slice(); const [first] = rest.splice(i, 1); return [first, ...shuffle(rest)]; }
   if (mode === 'nth') return strideOrder(all, n, i);
   if (mode === 'smart') {                                     // с выбранного фото и дальше по времени
-    const full = timeSpread(all, n), start = all[i], ts = tsecOf(start);
+    const full = smartPick(all), start = all[i], ts = tsecOf(start);
     let k = full.indexOf(start);
     if (k < 0) { k = ts == null ? full.length : full.findIndex(e => (tsecOf(e) ?? Infinity) > ts); if (k < 0) k = full.length; full.splice(k, 0, start); }
-    return full.slice(k);
+    const res = full.slice(k); res.smartInfo = full.smartInfo;
+    return res;
   }
   return all;            // по порядку: весь список, старт с индекса i (см. startIndex)
 }
@@ -2134,7 +2173,13 @@ const Show = (() => {
     const W = el.clientWidth, H = el.clientHeight, k = Math.min(W / dims.w, H / dims.h), dw = dims.w * k, dh = dims.h * k;
     return Math.min(W / dh, H / dw);
   }
+  // альбомные кадры: вписать / заполнить экран / растянуть (только когда кадр шире, чем выше)
+  function applyFit(im) {
+    const f = (document.querySelector('input[name=landFit]:checked') || {}).value || 'contain';
+    im.style.objectFit = dims.w > dims.h * 1.05 ? f : 'contain';
+  }
   function applyT(im = curR && curR.video ? vid : imgs[cur]) {
+    applyFit(im);
     const deg = shown ? (rotMem.get(shown.key) || 0) : 0;
     // без масштаба и поворота — никакой трансформации: иначе браузер выносит картинку на отдельный GPU-слой,
     // а большие изображения там режутся на тайлы, и на стыках бывают тонкие полосы
@@ -2233,8 +2278,8 @@ const Show = (() => {
             remember(e, v); return { DateTimeOriginal: v.date }; })).then(x => {
         if (my === token && x && x.DateTimeOriginal) { capS.date = fmtExifDate(x.DateTimeOriginal); paintCap(); }
       }).catch(() => {});
-      counters(e, my);
     }
+    counters(e, my);                                   // номера нужны и крупному блоку — даже при выключенной подписи
     // значок RAW и связанный файл (RAW ↔ JPG с тем же именем)
     const isRaw = RAW_RE.test(e.name), tw = e.twin || e.rawTwin;
     $('rawBadge').classList.toggle('on', isRaw && $('rawBadgeOn').checked);
@@ -2261,17 +2306,28 @@ const Show = (() => {
   // № в наборе (по сортировке) и № в исходной папке (все файлы папки, без фильтров)
   const dirIdx = new WeakMap();
   let cnt = { pos: null, all: null, dir: null };   // [k, n] — номер в показе, в наборе, в папке (+ имя папки)
+  // номера в папке: полный список всех папок читаем ОДИН раз (без параллельных повторов); если он не читается
+  // (например, папка Яндекс.Диска без входа) или ещё читается — считаем по текущему набору
+  let dirMapP = null, dirMapVer = -1;
+  const indexDirs = (list) => { const m = new Map(), by = new Map(); for (const x of list) { const d = x.srcId + '|' + x.dir; if (!by.has(d)) by.set(d, []); by.get(d).push(x); } for (const arr of by.values()) arr.forEach((x, i) => m.set(x.key, [i + 1, arr.length])); return m; };
+  function fullDirMap() {
+    if (dirMapVer !== listVer) { dirMapP = null; dirMapVer = listVer; }
+    if (!dirMapP) dirMapP = collect('all', { cached: true, nofilter: true }).then(all => all ? indexDirs(all) : null).catch(() => null)
+      .then(m => { if (!m) dirMapP = null; return m; });               // не вышло — в следующий раз попробуем снова
+    return dirMapP;
+  }
   async function counters(e, my) {
     const c = { pos: cnt.pos, all: null, dir: null };
     if (base.length > 1) { const k = base.findIndex(x => x.key === e.key); if (k >= 0) c.all = [k + 1, base.length]; }
-    if (true) {
-      const all = await collect('all', { cached: true, nofilter: true }).catch(() => null);
-      if (all) {
-        let m = dirIdx.get(all);
-        if (!m) { m = new Map(); const by = new Map(); for (const x of all) { const d = x.srcId + '|' + x.dir; if (!by.has(d)) by.set(d, []); by.get(d).push(x); } for (const arr of by.values()) arr.forEach((x, i) => m.set(x.key, [i + 1, arr.length])); dirIdx.set(all, m); }
-        const p = m.get(e.key); if (p) c.dir = [p[0], p[1], e.dir.split('/').pop() || (sources.find(s => s.id === e.srcId) || {}).name || ''];
-      }
-    }
+    const dname = e.dir.split('/').pop() || (sources.find(s => s.id === e.srcId) || {}).name || '';
+    let m = dirIdx.get(base); if (!m) { m = indexDirs(base); dirIdx.set(base, m); }     // сразу — по набору
+    const p0 = m.get(e.key); if (p0) c.dir = [p0[0], p0[1], dname];
+    paintCounters(c, my);
+    const full = await fullDirMap();                                     // уточняем — по всем файлам папки
+    const p1 = full && full.get(e.key);
+    if (p1 && my === token) { c.dir = [p1[0], p1[1], dname]; paintCounters(c, my); }
+  }
+  function paintCounters(c, my) {
     if (my !== token) return;
     cnt = c;
     const parts = [];
@@ -2400,7 +2456,7 @@ const Show = (() => {
     }
     if (i < 0) i = list.length - 1;
     idx = i;
-    cnt.pos = [i + 1, list.length];
+    cnt.pos = [i + 1, list.length]; cnt.all = null; cnt.dir = null;
     const r = await render(list[i], viewMode ? `Просмотр · все папки · ${i + 1} / ${list.length}` : `${i + 1} / ${list.length}`, my);
     if (!r) return;
     if (!r.ok) {                    // например HEIC в Chrome или битый файл — пропускаем, но причину показываем
@@ -2503,20 +2559,22 @@ const Show = (() => {
     if (!viewMode && scopeNow() !== curScope) { playFromHere(); return; }   // сменили набор — пересобираем с текущего фото
     if (shown) { showPlace(shown, curR && curR.file, token); counters(shown, token); fillMeta(shown, curR, token); $('rawBadge').classList.toggle('on', RAW_RE.test(shown.name) && $('rawBadgeOn').checked); }
     el.style.setProperty('--fade', o.fade ? '.6s' : '0s');
+    if (shown) applyT();                                  // «Альбомные»: вписать / заполнить / растянуть
     if (o.caption !== showCap) { showCap = o.caption; cap.hidden = !showCap; paintCap(); }   // и в режиме просмотра
     paintBig();
     if (viewMode) { schedule(); return; }
-    if ((mode !== curMode || n !== curN) && base.length > 1) {
+    const sig = modeOpts().sig;
+    if ((mode !== curMode || sig !== curN) && base.length > 1) {
       if (mode === 'smart' && base.some(e => !metaMem.has(e.key))) {                      // даты ещё не прочитаны
         curMode = ''; preparePlaylist(base, mode, (t) => flash(t)).then(() => { if (open) applySettings(); }); return;
       }
       const e = shown || list[idx];
-      curMode = mode; curN = n;
+      curMode = mode; curN = sig;
       list = buildFrom(base, mode, n, e.key);
       idx = mode === 'order' ? Math.max(0, base.findIndex(x => x.key === e.key)) : 0;
       rebuild = mode === 'order' ? null : () => buildPlaylist(base, mode, n);
       walk = null;
-      flash(mode === 'smart' ? `Умный: ${list.length} из ${base.length} фото, равномерно по времени${n > 1 ? ` (густые часы — каждое ≈${n}-е)` : ''}`
+      flash(mode === 'smart' ? smartSummary(list, base.length)
         : { order: 'Порядок: подряд', random: 'Порядок: случайно', nth: `Порядок: шаг ≈ ${n}` }[mode]);
       const note = `${idx + 1} / ${list.length}`;
       cnt.pos = [idx + 1, list.length];                 // крупный счётчик «в последовательности» — тоже по новому списку
@@ -2536,7 +2594,7 @@ const Show = (() => {
   async function start(opts) {
     list = opts.list; rebuild = opts.rebuild || null; intervalMs = opts.interval * 1000; loop = opts.loop;
     base = opts.base || lastShowAll.length && lastShowAll || opts.list;
-    ({ mode: curMode, n: curN } = modeOpts());
+    ({ mode: curMode, sig: curN } = modeOpts());
     showCap = opts.caption; paused = !!opts.paused; errorsInRow = 0; walk = null; shown = null;
     viewMode = !!opts.view; auto = opts.auto !== false; curScope = scopeNow(); curSort = JSON.stringify(sortOpts());
     el.classList.toggle('view', viewMode); cap.hidden = !showCap;
@@ -2566,7 +2624,7 @@ const Show = (() => {
     const { mode, n } = modeOpts(), inSet = all.some(x => x.key === e.key);
     await preparePlaylist(all, mode, (t) => flash(t));
     if (!open) return;
-    base = all; lastShowAll = all; curScope = scope; curMode = mode; curN = n; curSort = JSON.stringify(sortOpts());
+    base = all; lastShowAll = all; curScope = scope; curMode = mode; curN = modeOpts().sig; curSort = JSON.stringify(sortOpts());
     list = inSet ? buildFrom(all, mode, n, e.key) : buildPlaylist(all, mode, n);
     const start = inSet && mode === 'order' ? all.findIndex(x => x.key === e.key) : 0;
     rebuild = mode === 'order' ? null : () => buildPlaylist(all, mode, n);
@@ -2671,7 +2729,14 @@ const Show = (() => {
 })();
 
 function modeOpts() {
-  return { mode: document.querySelector('input[name=mode]:checked').value, n: Math.max(1, parseInt($('nth').value) || 5) };
+  const mode = document.querySelector('input[name=mode]:checked').value, n = Math.max(1, parseInt($('nth').value) || 5);
+  return { mode, n, sig: mode === 'smart' ? JSON.stringify(smartCfg()) : mode + n };   // sig — для «изменился ли порядок»
+}
+// Параметры «Умного»: окно W (мин); редкие ≤ P1 фото за окно → каждое T1-е; обычные ≤ P2 → каждое T2-е; частые > P2 → каждое T3-е
+function smartCfg() {
+  const v = (id, d) => Math.max(1, parseInt($(id).value) || d);
+  const P1 = v('smP1', 1), P2 = Math.max(P1, v('smP2', 15));
+  return { W: v('smW', 10), P1, P2, T1: v('smT1', 1), T2: v('smT2', 3), T3: v('smT3', 7) };
 }
 function showOptions() {
   return {
@@ -2707,7 +2772,7 @@ async function startShow(scope) {
 
   const rebuild = () => buildPlaylist(all, mode, n);
   const list = rebuild();
-  status(`Файлов найдено: ${all.length}, в показе: ${list.length}${mode === 'smart' ? ' (равномерно по времени)' : ''}`);
+  status(mode === 'smart' ? smartSummary(list, all.length) : `Файлов найдено: ${all.length}, в показе: ${list.length}`);
   Show.start({ list, rebuild: mode === 'order' ? null : rebuild, ...showOptions() });
 }
 $('start').onclick = () => startShow(document.querySelector('input[name=scope]:checked').value);
@@ -2949,7 +3014,7 @@ $('clearCache').onclick = async () => { await DB.clear('meta').catch(() => {}); 
 function saveSettings() {
   store('settings', {
     scope: document.querySelector('input[name=scope]:checked').value, mode: document.querySelector('input[name=mode]:checked').value,
-    mapRaw: $('mapRaw').checked, simThr: $('simThr').value, rawBadgeOn: $('rawBadgeOn').checked, metaOn: $('metaOn').checked,
+    smart: smartCfg(), landFit: (document.querySelector('input[name=landFit]:checked') || {}).value, mapRaw: $('mapRaw').checked, simThr: $('simThr').value, rawBadgeOn: $('rawBadgeOn').checked, metaOn: $('metaOn').checked,
     bigShow: $('bigShow').checked, bigDir: $('bigDir').checked, bigAll: $('bigAll').checked, bigPos: (document.querySelector('input[name=bigPos]:checked') || {}).value, auto: $('auto').checked, placeOn: $('placeOn').checked, sortBy: sortOpts().by, sortDir: sortOpts().dir, density: $('density').value, thumbSize: $('thumbSize').value, coverZoom: $('coverZoom').value, rawSkip: $('rawSkip').checked,
     nth: $('nth').value, interval: $('interval').value, caption: $('caption').checked, fade: $('fade').checked, loop: $('loop').checked,
   });
@@ -2963,6 +3028,8 @@ function saveSettings() {
   $('auto').checked = s.auto !== false;
   if (s.simThr) { $('simThr').value = s.simThr; $('simThr').dispatchEvent(new Event('input')); }
   $('placeOn').checked = !!s.placeOn;
+  if (s.smart) for (const k of ['W', 'P1', 'P2', 'T1', 'T2', 'T3']) if (s.smart[k]) $('sm' + k).value = s.smart[k];
+  { const r = s.landFit && document.querySelector(`input[name=landFit][value="${s.landFit}"]`); if (r) r.checked = true; }
   $('mapRaw').checked = !!s.mapRaw; $('rawBadgeOn').checked = !!s.rawBadgeOn; $('metaOn').checked = !!s.metaOn;
   $('bigShow').checked = !!s.bigShow; $('bigDir').checked = !!s.bigDir; $('bigAll').checked = !!s.bigAll;
   { const r = s.bigPos && document.querySelector(`input[name=bigPos][value="${s.bigPos}"]`); if (r) r.checked = true; }
@@ -2973,6 +3040,8 @@ function saveSettings() {
 })();
 document.querySelectorAll('aside input, aside select').forEach(i => i.addEventListener('change', saveSettings));
 $('playOpts').addEventListener('change', () => Show.applySettings());
+const smP2echo = () => { $('smP2b').textContent = smartCfg().P2; };
+$('smP2').addEventListener('input', smP2echo); smP2echo();
 function applyLook() {
   const d = +$('density').value;
   $('densityVal').textContent = d >= 9 ? 'максимум' : d <= 2 ? 'минимум' : 'средне';
@@ -3068,6 +3137,7 @@ if (!NATIVE && /^https?:$/.test(location.protocol)) {
   }).catch(() => {});
 }
 
+smP2echo();
 renderCams();
 Fav.upd();
 $('addYa').onclick = () => YaUI.open();
