@@ -300,7 +300,7 @@
 <aside>
   <header class="top">
     <h1>letseetheworld <span style="font-weight:500">PhotoViewer</span></h1>
-    <span id="ver" class="hint" title="Версия страницы. Если после обновления на GitHub она старая — Ctrl+F5">v2026-11-23.6</span>
+    <span id="ver" class="hint" title="Версия страницы. Если после обновления на GitHub она старая — Ctrl+F5">v2026-11-23.7</span>
   </header>
 
   <section class="card">
@@ -354,8 +354,10 @@
           <tr><td>Редкие</td><td>≤ <input type="number" id="smP1" min="1" max="9999" value="1" class="inl"></td><td>каждое <input type="number" id="smT1" min="1" max="999" value="1" class="inl"></td></tr>
           <tr><td>Обычные</td><td>≤ <input type="number" id="smP2" min="1" max="9999" value="15" class="inl"></td><td>каждое <input type="number" id="smT2" min="1" max="999" value="3" class="inl"></td></tr>
           <tr><td>Частые</td><td>&gt; <b id="smP2b">15</b></td><td>каждое <input type="number" id="smT3" min="1" max="999" value="7" class="inl"></td></tr>
+          <tr title="0 — строго каждое T-е фото; 1 — шаг каждый раз случайный, от 1 до 2·T (нормальное распределение вокруг T); между — разброс меньше. В среднем шаг всегда T">
+            <td>Случ. шаг</td><td colspan="2"><input type="range" id="smR" min="0" max="1" step="0.1" value="0.5" style="width:110px;vertical-align:middle"> <b id="smRv">0.5</b></td></tr>
         </table>
-        <div class="hint">«Фото за окно» — сколько снято в интервале ±½ окна вокруг фото. «Каждое 1» — показывать все.</div>
+        <div class="hint">«Фото за окно» — сколько снято в интервале ±½ окна вокруг фото. «Каждое 1» — показывать все. «Случайный шаг»: 0 — строго каждое T-е, 1 — шаг случайный от 1 до 2·T.</div>
       </details>
       <div class="orow"><span>Сортировка</span>
         <div class="row" style="gap:6px;flex-wrap:nowrap">
@@ -1241,7 +1243,8 @@ async function preparePlaylist(all, mode, onProgress) {
 }
 // «Умный»: прореживание по частоте съёмки. Для каждого фото считаем, сколько фото снято в окне ±W/2 вокруг него:
 // ≤ P1 — «редкие» (каждое T1-е), ≤ P2 — «обычные» (каждое T2-е), больше — «частые» (каждое T3-е). Внутри подряд
-// идущих фото одного класса берётся одно случайное из каждых T (неполный хвост — с вероятностью длина/T). По времени.
+// идущих фото одного класса идём шагом T: при «случайном шаге» R = 0 — ровно каждое T-е, при R = 1 — шаг каждый раз
+// случайный: нормальное распределение со средним T и σ = T/2, ограниченное [1, 2T]; между — σ = R·T/2. По времени.
 const tsecOf = (e) => { const m = /^(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d):(\d\d)/.exec((metaMem.get(e.key) || {}).date || ''); return m ? Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6]) / 1000 : null; };
 function smartPick(all) {
   const c = smartCfg(), half = c.W * 30;
@@ -1255,15 +1258,18 @@ function smartPick(all) {
   }
   for (const x of undated) x.cls = 2;                        // без даты — как «обычные», в конце
   const seq = dated.concat(undated), out = [], st = { 1: [0, 0], 2: [0, 0], 3: [0, 0] };
+  const gauss = () => { let u = 0; while (!u) u = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * Math.random()); };
+  const nextStep = (T) => T <= 1 ? 1 : Math.min(2 * T, Math.max(1, Math.round(T + gauss() * c.R * T / 2)));
+  // у каждого класса свой «счётчик шага» — как будто идём по всем фото этого класса подряд,
+  // пропуская фото других классов: при R = 0 — ровно каждое T-е фото класса, даже если серия прерывается
+  const rem = { 1: 0, 2: 0, 3: 0 };                           // сколько фото класса ещё пропустить до следующего выбора
   for (let k = 0; k < seq.length;) {
     let j = k; while (j < seq.length && seq[j].cls === seq[k].cls) j++;
     const cls = seq[k].cls, T = c['T' + cls];
-    for (let b0 = k; b0 < j; b0 += T) {
-      const len = Math.min(T, j - b0);
-      st[cls][0] += len;
-      if (len < T && Math.random() >= len / T) continue;      // неполный блок — чтобы в среднем было ровно каждое T-е
-      out.push(seq[b0 + Math.floor(Math.random() * len)].e); st[cls][1]++;
-    }
+    st[cls][0] += j - k;
+    let p = k + rem[cls];
+    while (p < j) { out.push(seq[p].e); st[cls][1]++; p += nextStep(T); }
+    rem[cls] = p - j;
     k = j;
   }
   out.smartInfo = st;
@@ -2738,7 +2744,8 @@ function modeOpts() {
 function smartCfg() {
   const v = (id, d) => Math.max(1, parseInt($(id).value) || d);
   const P1 = v('smP1', 1), P2 = Math.max(P1, v('smP2', 15));
-  return { W: v('smW', 10), P1, P2, T1: v('smT1', 1), T2: v('smT2', 3), T3: v('smT3', 7) };
+  const R = Math.min(1, Math.max(0, parseFloat($('smR').value)));
+  return { W: v('smW', 10), P1, P2, T1: v('smT1', 1), T2: v('smT2', 3), T3: v('smT3', 7), R: isNaN(R) ? 0.5 : R };
 }
 function showOptions() {
   return {
@@ -3030,7 +3037,7 @@ function saveSettings() {
   $('auto').checked = s.auto !== false;
   if (s.simThr) { $('simThr').value = s.simThr; $('simThr').dispatchEvent(new Event('input')); }
   $('placeOn').checked = !!s.placeOn;
-  if (s.smart) for (const k of ['W', 'P1', 'P2', 'T1', 'T2', 'T3']) if (s.smart[k]) $('sm' + k).value = s.smart[k];
+  if (s.smart) for (const k of ['W', 'P1', 'P2', 'T1', 'T2', 'T3', 'R']) if (s.smart[k] != null) $('sm' + k).value = s.smart[k];
   { const r = s.landFit && document.querySelector(`input[name=landFit][value="${s.landFit}"]`); if (r) r.checked = true; }
   $('mapRaw').checked = !!s.mapRaw; $('rawBadgeOn').checked = !!s.rawBadgeOn; $('metaOn').checked = !!s.metaOn;
   $('bigShow').checked = !!s.bigShow; $('bigDir').checked = !!s.bigDir; $('bigAll').checked = !!s.bigAll;
@@ -3044,6 +3051,8 @@ document.querySelectorAll('aside input, aside select').forEach(i => i.addEventLi
 $('playOpts').addEventListener('change', () => Show.applySettings());
 const smP2echo = () => { $('smP2b').textContent = smartCfg().P2; };
 $('smP2').addEventListener('input', smP2echo); smP2echo();
+const smRecho = () => { $('smRv').textContent = (+$('smR').value).toFixed(1); };
+$('smR').addEventListener('input', smRecho);
 function applyLook() {
   const d = +$('density').value;
   $('densityVal').textContent = d >= 9 ? 'максимум' : d <= 2 ? 'минимум' : 'средне';
@@ -3139,7 +3148,7 @@ if (!NATIVE && /^https?:$/.test(location.protocol)) {
   }).catch(() => {});
 }
 
-smP2echo();
+smP2echo(); smRecho();
 renderCams();
 Fav.upd();
 $('addYa').onclick = () => YaUI.open();
