@@ -396,7 +396,7 @@
 <aside>
   <header class="top">
     <h1>letsseetheworld <span style="font-weight:500">PhotoViewer</span></h1>
-    <span id="ver" class="hint" title="Версия страницы. Если после обновления на GitHub она старая — Ctrl+F5">v2026-12-06.10</span>
+    <span id="ver" class="hint" title="Версия страницы. Если после обновления на GitHub она старая — Ctrl+F5">v2026-12-06.11</span>
   </header>
 
   <div id="paneHead"><b id="paneTitle"></b><span class="grow"></span><button id="paneDone" class="primary">✓ Готово</button></div>
@@ -2056,9 +2056,10 @@ const Thumbs = (() => {
   // сначала встроенная в EXIF миниатюра (быстро), иначе — уменьшение полного файла; результат — objectURL
   const thumbs = new Map(), errs = new Map();
   let active = 0; const queue = [];
-  // big = true — крупная (≈360 px) миниатюра для галереи: всегда из полного файла, это медленнее
+  // big — крупная миниатюра для галереи (true = 360 px или число пикселей): всегда из полного файла, это медленнее
   function thumb(entry, big = false) {
-    const k = entry.key + (big ? '|L' : '');
+    big = big === true ? 360 : (+big || 0);
+    const k = entry.key + (big ? '|L' + big : '');
     if (!thumbs.has(k)) thumbs.set(k, new Promise((res) => { queue.push({ entry, big, res }); pump(); }));
     return thumbs.get(k);
   }
@@ -2071,7 +2072,7 @@ const Thumbs = (() => {
   }
   async function makeThumb(entry, big) {
     if (entry.twin && RAW_RE.test(entry.name)) return makeThumb(entry.twin, big);   // RAW: миниатюра JPG-двойника — мгновенно
-    if (isVideo(entry) && entry.saf) return videoFrame(entry.saf.url, big ? 360 : 160);
+    if (isVideo(entry) && entry.saf) return videoFrame(entry.saf.url, big || 160);
     if (entry.saf && !big && /jpg|heic/.test(fmtOf(entry.name))) {      // Android: встроенная миниатюра из первых 128 КБ
       try {
         const head = await entry.rangeFile().slice(0, 131072).arrayBuffer(), t = await exifr.thumbnail(head);
@@ -2081,10 +2082,10 @@ const Thumbs = (() => {
     if (isVideo(entry) && !(entry.cloud && entry.cloud.preview)) {     // кадр из видео
       if (entry.cloud) return null;
       const f = await entry.getFile(), u = URL.createObjectURL(f);
-      try { return await videoFrame(u, big ? 360 : 160); } finally { URL.revokeObjectURL(u); }
+      try { return await videoFrame(u, big || 160); } finally { URL.revokeObjectURL(u); }
     }
     if (entry.cloud && entry.cloud.preview) {
-      try { return canvasUrl(await createImageBitmap(await YA.preview(entry.cloud.preview)), big ? 360 : 160, 1); }
+      try { return canvasUrl(await createImageBitmap(await YA.preview(entry.cloud.preview)), big || 160, 1); }
       catch (e) { console.warn('превью Диска:', e.message); }     // не вышло — пробуем из оригинала
     }
     if (entry.cloud) {                                             // CORS не даёт прочитать — отдаём прямую ссылку, <img> загрузит сам
@@ -2095,18 +2096,18 @@ const Thumbs = (() => {
     }
     const file = await entry.getFile();
     if (RAW_RE.test(file.name)) {                                    // RAW: кэш в IndexedDB (проявка дорогая)
-      const ck = `th|${big ? 'L' : 'S'}|${entry.key}|${file.size}|${file.lastModified}`;
+      const ck = `th|${big ? 'L' + (big === 360 ? '' : big) : 'S'}|${entry.key}|${file.size}|${file.lastModified}`;
       let blob = await DB.get('meta', ck).catch(() => null);
       if (!blob) {
         try { const t = await exifr.thumbnail(file); if (t && t.length > 3000 && !big) { const o = await exifr.orientation(file).catch(() => 1); return canvasUrl(await createImageBitmap(new Blob([t], { type: 'image/jpeg' })), 160, o); } } catch (e) {}
         const src = await Raw.thumb(file, big);
-        const url = await canvasUrl(await createImageBitmap(src), big ? 360 : 160, 1);
+        const url = await canvasUrl(await createImageBitmap(src), big || 160, 1);
         blob = await (await fetch(url)).blob(); DB.put('meta', blob, ck).catch(() => {});
         return url;
       }
       return URL.createObjectURL(blob);
     }
-    if (big) return canvasUrl(await createImageBitmap(await displayBlob(file)), 360, 1);
+    if (big) return canvasUrl(await createImageBitmap(await displayBlob(file)), big, 1);
     try {
       const t = await exifr.thumbnail(file);
       if (t && t.length) {
@@ -2375,6 +2376,12 @@ const Gallery = (() => {
   const el = $('gallery'), grid = $('gGrid'), inner = $('gInner');
   let list = [], io = null, big = false;
   const sz = () => +$('gSize').value;
+  // нужный размер миниатюры в физических пикселях: ширина плитки × плотность экрана (на телефоне ×2.5–3)
+  function need() {
+    const W = inner.clientWidth, g = sz(), cols = Math.max(1, Math.floor((W + 8) / (g + 8))), w = W ? (W - 8 * (cols - 1)) / cols : g;   // сетка auto-fill, зазор 8 px
+    const px = w * Math.min(3, window.devicePixelRatio || 1);
+    return px <= 170 ? 0 : px <= 380 ? 360 : px <= 560 ? 540 : 720;
+  }
   function observe() {
     io && io.disconnect();
     io = new IntersectionObserver((obs) => {
@@ -2382,6 +2389,7 @@ const Gallery = (() => {
         if (!o.isIntersecting) continue;
         const t = o.target; io.unobserve(t);
         const img = t.querySelector('img'), b = big;
+        if (b && !img.src) Thumbs.get(list[+t.dataset.i], 0).then(u => { if (u && !img.classList.contains('ld')) { img.src = u; img.classList.add('ld'); } });   // сначала быстрая (EXIF), потом чёткая
         Thumbs.get(list[+t.dataset.i], b).then(u => {
           if (u && big === b) { img.src = u; img.classList.add('ld'); }
           else if (!u) { t.classList.add('bad'); t.title = list[+t.dataset.i].path + '\n⚠ ' + (Thumbs.lastError(list[+t.dataset.i]) || 'миниатюру сделать не удалось'); }
@@ -2410,7 +2418,7 @@ const Gallery = (() => {
       groups = [...m.entries()].sort((a, b) => (!a[0] - !b[0]) || (a[0] < b[0] ? (desc ? 1 : -1) : a[0] > b[0] ? (desc ? -1 : 1) : 0));
       entries = groups.flatMap(g => g[1]);
     }
-    list = entries; big = sz() > 170;
+    list = entries; big = 0;
     const nv = entries.filter(isVideo).length;
     $('gTitle').textContent = title; $('gCount').textContent = `${entries.length - nv} фото${nv ? ` · ${nv} видео` : ''}${groups ? ` · ${groups.length} дн.` : ''}`;
     inner.innerHTML = '';
@@ -2437,7 +2445,7 @@ const Gallery = (() => {
       frag.appendChild(t);
     });
     inner.appendChild(frag); el.hidden = false; grid.scrollTop = 0;
-    updFold(); observe();
+    updFold(); big = need(); observe();
     if (TV) setTimeout(() => { const t = inner.querySelector('.tile'); if (t) { t.tabIndex = 0; t.focus(); } }, 50);   // пульт: сразу на первую плитку
   }
   function close() { el.hidden = true; io && io.disconnect(); inner.innerHTML = ''; list = []; openTok++; }
@@ -2482,7 +2490,7 @@ const Gallery = (() => {
   $('gSize').addEventListener('input', () => grid.style.setProperty('--gs', sz() + 'px'));
   $('gSize').addEventListener('change', () => {           // перешли порог — перезагружаем миниатюры нужного размера
     store('gsize', sz());
-    const nb = sz() > 170; if (nb === big || !list.length) return;
+    const nb = need(); if (nb === big || !list.length) return;
     big = nb; grid.querySelectorAll('.tile img').forEach(im => { im.classList.remove('ld'); }); observe();
   });
   { const v = load('gsize', null); if (v) { $('gSize').value = v; grid.style.setProperty('--gs', v + 'px'); } }
