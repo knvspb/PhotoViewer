@@ -198,7 +198,7 @@
   .ss-t.cur { border-color: #fff; }
   .ss-t .ok { position: absolute; top: 2px; right: 4px; color: #4ade80; font-weight: 800; font-size: 16px; text-shadow: 0 1px 3px #000; }
   .ss-t .n { position: absolute; left: 4px; bottom: 2px; color: #fff; font-size: 11px; text-shadow: 0 1px 3px #000; }
-  /* оценка: крупные звёзды внизу (режим оценки — всегда, иначе по R / ⭐) */
+  /* оценка: крупные звёзды внизу (режим оценки — всегда, иначе по R / «1–5★») */
   #rateBar { position: absolute; left: 50%; bottom: 58px; transform: translateX(-50%); display: none; gap: 2px; padding: 4px 10px;
              background: rgba(0,0,0,.55); border-radius: 32px; align-items: center; cursor: default; }
   #rateBar.on { display: flex; }
@@ -396,7 +396,7 @@
 <aside>
   <header class="top">
     <h1>letsseetheworld <span style="font-weight:500">PhotoViewer</span></h1>
-    <span id="ver" class="hint" title="Версия страницы. Если после обновления на GitHub она старая — Ctrl+F5">v2026-12-06.8</span>
+    <span id="ver" class="hint" title="Версия страницы. Если после обновления на GitHub она старая — Ctrl+F5">v2026-12-06.10</span>
   </header>
 
   <div id="paneHead"><b id="paneTitle"></b><span class="grow"></span><button id="paneDone" class="primary">✓ Готово</button></div>
@@ -645,7 +645,7 @@
   <div id="twinBox" hidden><img alt="" referrerpolicy="no-referrer"><div class="tb-l"></div></div>
   <div id="place"></div><div id="cap"></div><div id="osd"></div><div id="bar"></div>
   <div id="showPanel" hidden><div class="sp-h"><b>Настройки показа</b><span class="grow"></span><button data-a="opts" title="Закрыть (S)">✕</button></div></div>
-  <div id="tools"><button data-a="mini" title="Мини-карта (G)">📍<span class="tl"> Мини-карта</span></button><button data-a="map" title="Прервать и перейти к карте (M)">🗺<span class="tl"> К карте</span></button><button data-a="play" class="viewonly" title="Слайд-шоу с этого фото (Пробел)">▶ Слайд-шоу отсюда</button><button data-a="pause" class="showonly" title="Пауза (Пробел)">⏯</button><button data-a="opts" title="Настройки показа (S)">⚙</button><button data-a="fav" id="favBtn" title="В избранное (L)">☆</button><button data-a="rate" id="rateBtn" title="Оценка 1–5: звёзды на экране (R), клавиши 1–5">⭐</button><button data-a="twinPeek" class="twinonly" id="twinPeekBtn" title="Связанный файл с тем же именем — в уголке (J); щелчок по нему — перейти">⇄ JPG</button><button data-a="close" title="Выход (Esc)">✕</button></div>
+  <div id="tools"><button data-a="mini" title="Мини-карта (G)">📍<span class="tl"> Мини-карта</span></button><button data-a="map" title="Прервать и перейти к карте (M)">🗺<span class="tl"> К карте</span></button><button data-a="play" class="viewonly" title="Слайд-шоу с этого фото (Пробел)">▶ Слайд-шоу отсюда</button><button data-a="pause" class="showonly" title="Пауза (Пробел)">⏯</button><button data-a="opts" title="Настройки показа (S)">⚙</button><button data-a="fav" id="favBtn" title="Избранное (L): ☆ — нет, ★ — в избранном, ★N — оценка N звёзд">☆</button><button data-a="rate" id="rateBtn" title="Режим оценки: показать/скрыть звёзды 1–5 на экране (R); клавиши 1–5 работают всегда">1–5★</button><button data-a="twinPeek" class="twinonly" id="twinPeekBtn" title="Связанный файл с тем же именем — в уголке (J); щелчок по нему — перейти">⇄ JPG</button><button data-a="close" title="Выход (Esc)">✕</button></div>
   <div id="mini"><div id="miniMap"></div>
     <div id="miniBar"><span id="miniInfo"></span><button data-a="map" title="Прервать показ и открыть большую карту на этом фото">🗺 Перейти к карте</button><button data-a="mini" title="Скрыть (G)">✕</button></div></div>
 </div>
@@ -694,7 +694,16 @@ const TV = /[?&]tv\b/.test(location.search) || (NATIVE && navigator.maxTouchPoin
 const APP = NATIVE || /[?&]app\b/.test(location.search);   // компактный экран приложения (в браузере — по ?app)
 if (APP) document.body.classList.add('app');
 
-function status(msg) { $('status').textContent = msg || ''; }
+// Строка состояния внизу: сообщение о последнем действии гаснет само через несколько секунд
+// (пока идёт процесс с полосой прогресса — держим, сообщения при этом всё равно обновляются)
+let statusT = 0;
+function status(msg) {
+  $('status').textContent = msg || ''; clearTimeout(statusT);
+  if (msg) statusT = setTimeout(function fade() {
+    if (!$('prog').hidden) { statusT = setTimeout(fade, 2000); return; }
+    $('status').textContent = '';
+  }, APP ? 5000 : 10000);
+}
 // Заметное сообщение прямо под кнопками добавления папок
 function notice(msg, isErr, sticky) {
   const n = $('notice');
@@ -2455,7 +2464,7 @@ const Gallery = (() => {
     const fb = ev.target.closest('.fav');
     if (fb) { const on = Fav.toggle(e); fb.classList.toggle('on', on); fb.textContent = favLabel(e); return; }
     // просмотр: с этой фотографии, листать соседние по всем папкам; Esc вернёт в галерею
-    Show.view(e);
+    Show.view(e, list, 'галерея');                     // сразу, по списку галереи — без перечитывания всех папок
   });
   $('gPlay').onclick = async () => {
     const all = list, { mode, n } = modeOpts(), rebuild = () => buildPlaylist(all, mode, n);
@@ -2491,7 +2500,7 @@ const Show = (() => {
   let rebuild = null, intervalMs = 5000, loop = true, showCap = true, errorsInRow = 0;
   let shown = null;                 // фото на экране: list[idx] или «отступление» по карте
   let base = [], curMode = '', curN = 0;   // полный набор показа и порядок, по которому построен list
-  let viewMode = false, auto = true, curScope = '', curSort = '';  // просмотр (без таймера, все папки) / автосмена / набор показа
+  let viewLabel = 'все папки', viewMode = false, auto = true, curScope = '', curSort = '';  // просмотр (без таймера, все папки) / автосмена / набор показа
   const scopeNow = () => document.querySelector('input[name=scope]:checked').value;
   // Прогулка по карте (←/→): путь из показанных фото и множество уже посещённых
   let walk = null;                  // { path: [entry], seen: Set<key> }
@@ -2785,7 +2794,9 @@ const Show = (() => {
   }
   /* ---------- оценка 1–5 ---------- */
   let rateMode = false, rateOn = false;
-  function toggleRateBar(f) { rateOn = f != null ? f : !rateOn; $('rateBar').classList.toggle('on', rateOn || rateMode); $('rateBtn').classList.toggle('on', rateOn || rateMode); }
+  function toggleRateBar(f) {
+    if (f == null && (rateOn || rateMode)) { f = false; if (rateMode) { rateMode = false; el.classList.remove('rating'); } }   // кнопкой — выключить совсем
+    rateOn = f != null ? f : !rateOn; $('rateBar').classList.toggle('on', rateOn || rateMode); $('rateBtn').classList.toggle('on', rateOn || rateMode); }
   function setRate(r) {
     const e = shown || list[idx]; if (!e) return;
     Fav.setRating(e, r); paintFav(e); renderFavMarks();
@@ -2859,7 +2870,7 @@ const Show = (() => {
     if (i < 0) i = list.length - 1;
     idx = i;
     cnt.pos = [i + 1, list.length]; cnt.all = null; cnt.dir = null;
-    const r = await render(list[i], viewMode ? `Просмотр · все папки · ${i + 1} / ${list.length}` : `${i + 1} / ${list.length}`, my);
+    const r = await render(list[i], viewMode ? `Просмотр · ${viewLabel} · ${i + 1} / ${list.length}` : `${i + 1} / ${list.length}`, my);
     if (!r) return;
     if (!r.ok) {                    // например HEIC в Chrome или битый файл — пропускаем, но причину показываем
       console.warn('Не удалось показать', list[i].path, r.err || '');
@@ -2993,7 +3004,7 @@ const Show = (() => {
     imgs.forEach(im => { im.removeAttribute('src'); im.classList.remove('on'); im.style.transform = ''; });
     $('twinBox').hidden = true; twinOpen = false; $('rawBadge').classList.remove('on'); $('bigCnt').className = ''; $('metaBox').hidden = true;
     simOpen = false; simInfo = null; $('simStrip').hidden = true; $('simBadge').classList.remove('on');
-    rateMode = false; el.classList.remove('rating'); toggleRateBar(rateOn);
+    rateMode = false; el.classList.remove('rating'); toggleRateBar(false);
     resetZoom();
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   }
@@ -3003,7 +3014,7 @@ const Show = (() => {
     ({ mode: curMode, sig: curN } = modeOpts());
     showCap = opts.caption; paused = !!opts.paused; errorsInRow = 0; walk = null; shown = null;
     viewMode = !!opts.view; auto = opts.auto !== false; curScope = scopeNow(); curSort = JSON.stringify(sortOpts());
-    rateMode = !!opts.rate; el.classList.toggle('rating', rateMode); toggleRateBar(rateOn);
+    rateMode = !!opts.rate; el.classList.toggle('rating', rateMode); toggleRateBar(false);   // звёзды на экране — только по кнопке «1–5★» / R или в режиме оценки
     el.classList.toggle('view', viewMode); cap.hidden = !showCap;
     el.style.setProperty('--fade', opts.fade ? '.6s' : '0s');
     el.classList.add('open'); open = true; Mini.sync();
@@ -3015,8 +3026,9 @@ const Show = (() => {
     else if (!auto) flash('Ручное листание: ↑↓, клик, колесо');
   }
   // Просмотр одного фото: листаем соседние по всем папкам (порядок имён), без таймера
-  async function view(entry) {
-    let all = await collect('all', { cached: true }) || [];
+  async function view(entry, pool, label) {
+    let all = pool && pool.length ? pool : await collect('all', { cached: true }) || [];
+    viewLabel = pool && pool.length ? (label || 'галерея') : 'все папки';
     let i = all.findIndex(x => x.key === entry.key);
     if (i < 0) { all = [entry]; i = 0; }
     start({ list: all, base: all, startAt: i, view: true, ...showOptions(), loop: true });
