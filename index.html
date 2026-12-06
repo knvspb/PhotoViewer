@@ -128,7 +128,10 @@
   .keys kbd { border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; font: 11px monospace; }
 
   /* --- слайд-шоу --- */
-  #show { position: fixed; inset: 0; background: #000; display: none; z-index: 5000; cursor: none; }
+  #show { position: fixed; inset: 0; background: #000; display: none; z-index: 5000; cursor: none; --ui: 1; }
+  /* «Масштаб»: всё, что поверх фото (кроме мини-карты — масштабирование ломает попадание по карте) */
+  #show #tools, #show #cap, #show #place, #show #bigCnt, #show #rawBadge, #show #metaBox, #show #osd, #show #showPanel, #show #twinBox { zoom: var(--ui); }
+  #show #showPanel { max-height: calc((100vh - 16px) / var(--ui) - 52px); overflow-y: auto; }   /* отступ сверху тоже масштабируется */
   #show.open { display: block; }
   #show.cursor { cursor: default; }
   #show img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0;
@@ -156,7 +159,7 @@
               border: 1px solid rgba(255,255,255,.35); text-shadow: 0 1px 3px rgba(0,0,0,.6);
               font: 800 clamp(18px, 2.6vw, 36px)/1.2 system-ui, sans-serif; letter-spacing: .06em; display: none; pointer-events: none; }
   #rawBadge.on { display: block; }
-  #metaBox { position: absolute; top: 56px; right: 16px; width: min(400px, 42vw); max-height: calc(100vh - 230px); overflow: auto;
+  #metaBox { position: absolute; top: 56px; right: 16px; width: min(400px, 42vw); max-height: calc((100vh - 230px) / var(--ui, 1)); overflow: auto;
              background: rgba(0,0,0,.5); color: #eee; border: 1px solid rgba(255,255,255,.2); border-radius: 8px; padding: 6px 8px;
              font: 12px/1.35 system-ui, sans-serif; backdrop-filter: blur(2px); cursor: default; }
   #metaBox table { border-collapse: collapse; width: 100%; }
@@ -300,7 +303,7 @@
 <aside>
   <header class="top">
     <h1>letseetheworld <span style="font-weight:500">PhotoViewer</span></h1>
-    <span id="ver" class="hint" title="Версия страницы. Если после обновления на GitHub она старая — Ctrl+F5">v2026-11-23.7</span>
+    <span id="ver" class="hint" title="Версия страницы. Если после обновления на GitHub она старая — Ctrl+F5">v2026-12-06.1</span>
   </header>
 
   <section class="card">
@@ -383,6 +386,9 @@
           <label class="chip" title="Значок RAW в углу кадра"><input type="checkbox" id="rawBadgeOn">RAW</label>
           <label class="chip" title="Полупрозрачная таблица метаданных: камера, объектив, экспозиция, GPS, файл… (E)"><input type="checkbox" id="metaOn">Метаданные</label>
         </div></div>
+      <div class="orow" title="Размер надписей, номеров и кнопок поверх фото — например, для трансляции слайд-шоу на телевизор"><span>Масштаб</span>
+        <div class="row" style="gap:6px;flex-wrap:nowrap"><input type="range" id="uiScale" min="50" max="250" step="10" value="100" class="grow">
+          <b id="uiScaleV" style="min-width:42px;text-align:right">100%</b></div></div>
       <div class="orow"><span>Альбомные</span>
         <div class="seg">
           <label title="Целиком, с полями по краям"><input type="radio" name="landFit" value="contain" checked>Вписать</label>
@@ -3023,7 +3029,7 @@ $('clearCache').onclick = async () => { await DB.clear('meta').catch(() => {}); 
 function saveSettings() {
   store('settings', {
     scope: document.querySelector('input[name=scope]:checked').value, mode: document.querySelector('input[name=mode]:checked').value,
-    smart: smartCfg(), landFit: (document.querySelector('input[name=landFit]:checked') || {}).value, mapRaw: $('mapRaw').checked, simThr: $('simThr').value, rawBadgeOn: $('rawBadgeOn').checked, metaOn: $('metaOn').checked,
+    uiScale: $('uiScale').value, smart: smartCfg(), landFit: (document.querySelector('input[name=landFit]:checked') || {}).value, mapRaw: $('mapRaw').checked, simThr: $('simThr').value, rawBadgeOn: $('rawBadgeOn').checked, metaOn: $('metaOn').checked,
     bigShow: $('bigShow').checked, bigDir: $('bigDir').checked, bigAll: $('bigAll').checked, bigPos: (document.querySelector('input[name=bigPos]:checked') || {}).value, auto: $('auto').checked, placeOn: $('placeOn').checked, sortBy: sortOpts().by, sortDir: sortOpts().dir, density: $('density').value, thumbSize: $('thumbSize').value, coverZoom: $('coverZoom').value, rawSkip: $('rawSkip').checked,
     nth: $('nth').value, interval: $('interval').value, caption: $('caption').checked, fade: $('fade').checked, loop: $('loop').checked,
   });
@@ -3039,7 +3045,8 @@ function saveSettings() {
   $('placeOn').checked = !!s.placeOn;
   if (s.smart) for (const k of ['W', 'P1', 'P2', 'T1', 'T2', 'T3', 'R']) if (s.smart[k] != null) $('sm' + k).value = s.smart[k];
   { const r = s.landFit && document.querySelector(`input[name=landFit][value="${s.landFit}"]`); if (r) r.checked = true; }
-  $('mapRaw').checked = !!s.mapRaw; $('rawBadgeOn').checked = !!s.rawBadgeOn; $('metaOn').checked = !!s.metaOn;
+  $('mapRaw').checked = !!s.mapRaw;
+  if (s.uiScale) $('uiScale').value = s.uiScale; $('rawBadgeOn').checked = !!s.rawBadgeOn; $('metaOn').checked = !!s.metaOn;
   $('bigShow').checked = !!s.bigShow; $('bigDir').checked = !!s.bigDir; $('bigAll').checked = !!s.bigAll;
   { const r = s.bigPos && document.querySelector(`input[name=bigPos][value="${s.bigPos}"]`); if (r) r.checked = true; }
   for (const [n, v] of [['sortBy', s.sortBy], ['sortDir', s.sortDir]]) { const r = v && document.querySelector(`input[name=${n}][value="${v}"]`); if (r) r.checked = true; } if (s.thumbSize) $('thumbSize').value = s.thumbSize;
@@ -3053,6 +3060,12 @@ const smP2echo = () => { $('smP2b').textContent = smartCfg().P2; };
 $('smP2').addEventListener('input', smP2echo); smP2echo();
 const smRecho = () => { $('smRv').textContent = (+$('smR').value).toFixed(1); };
 $('smR').addEventListener('input', smRecho);
+function applyUiScale() {
+  const v = +$('uiScale').value || 100;
+  $('uiScaleV').textContent = v + '%';
+  $('show').style.setProperty('--ui', (v / 100).toFixed(2));
+}
+$('uiScale').addEventListener('input', applyUiScale);
 function applyLook() {
   const d = +$('density').value;
   $('densityVal').textContent = d >= 9 ? 'максимум' : d <= 2 ? 'минимум' : 'средне';
@@ -3148,7 +3161,7 @@ if (!NATIVE && /^https?:$/.test(location.protocol)) {
   }).catch(() => {});
 }
 
-smP2echo(); smRecho();
+smP2echo(); smRecho(); applyUiScale();
 renderCams();
 Fav.upd();
 $('addYa').onclick = () => YaUI.open();
