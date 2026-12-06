@@ -102,6 +102,37 @@
   body.app main > #foot { position: absolute; left: 10px; bottom: 34px; z-index: 10; max-width: calc(100% - 20px); pointer-events: none;
     background: color-mix(in srgb, var(--bg) 85%, transparent); border-radius: 8px; padding: 4px 10px; }
   body.app main > #foot:has(#status:empty):has(#prog[hidden]) { display: none; }
+  #appBar i { font-style: normal; margin-right: 5px; }
+  #appBar .nar, #appBar #abDirN:empty, #appBar .sh { display: none; }
+  #appBar #abDirN { margin-left: 4px; opacity: .7; } #appBar #abDirN::before { content: '('; } #appBar #abDirN::after { content: ')'; }
+  /* смартфон (узкий экран): кнопки — нижней панелью навигации под картой, как в мобильных приложениях */
+  @media (max-width: 720px), (max-height: 500px) {
+    body.app main { display: flex; flex-direction: column; }
+    body.app #map { position: relative; inset: auto; flex: 1; min-height: 0; }
+    body.app #appBar { position: static; flex-wrap: nowrap; gap: 0; padding: 4px 2px; background: var(--panel); border-top: 1px solid var(--line); pointer-events: auto; }
+    body.app #appBar button { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 1px;
+      font-size: 11px; line-height: 1.1; border: 0; border-radius: 10px; box-shadow: none; background: transparent; color: var(--text); white-space: nowrap; }
+    body.app #appBar button.primary { background: var(--accent); color: var(--accent-text, #fff); }
+    body.app #appBar i { font-size: 21px; margin: 0; line-height: 1.1; }
+    body.app #appBar span { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    body.app #appBar .nar { display: inline; } body.app #appBar .wid, body.app #appBar #abDirN { display: none; }
+    body.app .maplibregl-ctrl-top-left { top: 0; }
+    body.app main > #foot { bottom: 102px; font-size: 11px; }
+  }
+  @media (max-width: 380px) {
+    body.app #appBar .lg { display: none; } body.app #appBar .sh { display: inline; }
+    body.app.pane aside { padding: 0 10px 24px; }
+  }
+  /* сенсорный экран: крупнее цели для пальца */
+  @media (pointer: coarse) {
+    body.app .chip { padding: 5px 10px; }
+    body.app .seg label { padding-top: 7px; padding-bottom: 7px; }
+    body.app button.sm, body.app .node button { min-height: 32px; min-width: 32px; }
+    body.app input[type=range] { height: 30px; }
+    body.app .node { min-height: 38px; }
+    #show { touch-action: none; }
+    #show #tools button { min-width: 40px; min-height: 40px; font-size: 16px; }
+  }
   #map { isolation: isolate; }   /* маркеры с z-index не должны вылезать поверх галереи и показа */
   #map { position: absolute; inset: 0; }
   h1 { font-size: 16px; margin: 0; }
@@ -316,13 +347,20 @@
     body { grid-template-columns: 1fr; grid-template-rows: auto 60vh; }
     aside { border-right: 0; border-bottom: 1px solid var(--line); }
   }
+  /* узкий экран: просмотр (после основных правил, чтобы их перекрыть) */
+  @media (max-width: 720px) {
+    #show #tools .tl { display: none; }
+    #tools { left: 10px; right: 10px; flex-wrap: wrap; }
+    #mini { right: 8px; left: 8px; width: auto; height: 38vh; }
+    #showPanel { left: 8px; width: calc(100vw / var(--ui, 1) - 16px); }
+  }
 </style>
 </head>
 <body>
 <aside>
   <header class="top">
     <h1>letseetheworld <span style="font-weight:500">PhotoViewer</span></h1>
-    <span id="ver" class="hint" title="Версия страницы. Если после обновления на GitHub она старая — Ctrl+F5">v2026-12-06.2</span>
+    <span id="ver" class="hint" title="Версия страницы. Если после обновления на GitHub она старая — Ctrl+F5">v2026-12-06.3</span>
   </header>
 
   <div id="paneHead"><b id="paneTitle"></b><span class="grow"></span><button id="paneDone" class="primary">✓ Готово</button></div>
@@ -520,12 +558,12 @@
 </aside>
 <main><div id="map"></div>
   <div id="appBar">
-    <button id="abDirs" title="Выбор папок">📁 Папки <span id="abDirN" class="hint"></span></button>
-    <button id="abStart" class="primary">▶ Слайд-шоу</button>
-    <button id="abGal">▦ Галерея</button>
-    <button id="abFav" title="Галерея избранного">★</button>
-    <button id="abScan" title="Найти фото с геометками и показать на карте">🗺 Найти фото</button>
-    <button id="abSet">⚙ Настройки</button>
+    <button id="abDirs" title="Выбор папок"><i>📁</i><span>Папки<span id="abDirN"></span></span></button>
+    <button id="abStart" class="primary"><i>▶</i><span><span class="lg">Слайд-шоу</span><span class="sh">Показ</span></span></button>
+    <button id="abGal"><i>▦</i><span>Галерея</span></button>
+    <button id="abFav" title="Галерея избранного"><i>★</i><span class="nar"><span class="lg">Избранное</span><span class="sh">Избр.</span></span></button>
+    <button id="abScan" title="Найти фото с геометками и показать на карте"><i>🗺</i><span>Найти<span class="wid"> фото</span></span></button>
+    <button id="abSet"><i>⚙</i><span><span class="lg">Настройки</span><span class="sh">Опции</span></span></button>
   </div>
 </main>
 
@@ -553,7 +591,7 @@
   <div id="twinBox" hidden><img alt="" referrerpolicy="no-referrer"><div class="tb-l"></div></div>
   <div id="place"></div><div id="cap"></div><div id="osd"></div><div id="bar"></div>
   <div id="showPanel" hidden><div class="sp-h"><b>Настройки показа</b><span class="grow"></span><button data-a="opts" title="Закрыть (S)">✕</button></div></div>
-  <div id="tools"><button data-a="mini" title="Мини-карта (G)">📍 Мини-карта</button><button data-a="map" title="Прервать и перейти к карте (M)">🗺 К карте</button><button data-a="play" class="viewonly" title="Слайд-шоу с этого фото (Пробел)">▶ Слайд-шоу отсюда</button><button data-a="pause" class="showonly" title="Пауза (Пробел)">⏯</button><button data-a="opts" title="Настройки показа (S)">⚙</button><button data-a="fav" id="favBtn" title="В избранное (L)">☆</button><button data-a="twinPeek" class="twinonly" id="twinPeekBtn" title="Связанный файл с тем же именем — в уголке (J); щелчок по нему — перейти">⇄ JPG</button><button data-a="close" title="Выход (Esc)">✕</button></div>
+  <div id="tools"><button data-a="mini" title="Мини-карта (G)">📍<span class="tl"> Мини-карта</span></button><button data-a="map" title="Прервать и перейти к карте (M)">🗺<span class="tl"> К карте</span></button><button data-a="play" class="viewonly" title="Слайд-шоу с этого фото (Пробел)">▶ Слайд-шоу отсюда</button><button data-a="pause" class="showonly" title="Пауза (Пробел)">⏯</button><button data-a="opts" title="Настройки показа (S)">⚙</button><button data-a="fav" id="favBtn" title="В избранное (L)">☆</button><button data-a="twinPeek" class="twinonly" id="twinPeekBtn" title="Связанный файл с тем же именем — в уголке (J); щелчок по нему — перейти">⇄ JPG</button><button data-a="close" title="Выход (Esc)">✕</button></div>
   <div id="mini"><div id="miniMap"></div>
     <div id="miniBar"><span id="miniInfo"></span><button data-a="map" title="Прервать показ и открыть большую карту на этом фото">🗺 Перейти к карте</button><button data-a="mini" title="Скрыть (G)">✕</button></div></div>
 </div>
@@ -2763,14 +2801,48 @@ const Show = (() => {
     zx = drag.zx + dx; zy = drag.zy + dy; applyT();
   });
   el.addEventListener('pointerup', () => { drag = null; el.classList.remove('dragging'); });
+  // сенсорный экран: свайп влево/вправо — следующее/предыдущее, щипок — масштаб, касание по центру — кнопки
+  const touches = new Map(); let pinch = null, swipe = null, lastTouch = 0;
+  const showTools = () => { el.classList.add('cursor'); clearTimeout(cursorTimer); cursorTimer = setTimeout(() => el.classList.remove('cursor'), 3500); };
+  el.addEventListener('pointerdown', (ev) => {
+    if (ev.pointerType !== 'touch' || ev.target.closest('#showPanel, #mini, #tools, #twinBox, #metaBox')) return;
+    lastTouch = Date.now(); touches.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+    if (touches.size === 2) {
+      const [a, b] = [...touches.values()], r = el.getBoundingClientRect();
+      pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, zs, cx: (a.x + b.x) / 2 - r.left - r.width / 2, cy: (a.y + b.y) / 2 - r.top - r.height / 2 };
+      drag = null; swipe = null; dragged = true;
+    } else if (touches.size === 1 && zs === 1) swipe = { x: ev.clientX, y: ev.clientY, t: Date.now() };
+  });
+  el.addEventListener('pointermove', (ev) => {
+    if (!touches.has(ev.pointerId)) return;
+    touches.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+    if (pinch && touches.size >= 2) { const [a, b] = [...touches.values()]; zoomAt(pinch.cx, pinch.cy, pinch.zs * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d); }
+  });
+  const touchEnd = (ev) => {
+    if (!touches.has(ev.pointerId)) return;
+    touches.delete(ev.pointerId);
+    if (pinch) { if (!touches.size) pinch = null; return; }
+    if (swipe && ev.type === 'pointerup') {
+      const dx = ev.clientX - swipe.x, dy = ev.clientY - swipe.y;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5 && Date.now() - swipe.t < 800) { dragged = true; step(dx < 0 ? 1 : -1); }
+      else if (Math.abs(dx) + Math.abs(dy) > 20) dragged = true;      // неудачный жест — не считаем касанием
+    }
+    swipe = null;
+  };
+  el.addEventListener('pointerup', touchEnd); el.addEventListener('pointercancel', touchEnd);
   el.addEventListener('click', (ev) => {
     if (ev.target === vid) return;                                   // кнопки плеера
     if (ev.ctrlKey || zs > 1 || dragged) { dragged = false; return; }   // щелчок при масштабе не листает
+    if (Date.now() - lastTouch < 1000) {                             // касание пальцем: края — листать, середина — кнопки
+      if (ev.clientX > innerWidth * 0.3 && ev.clientX < innerWidth * 0.7) { el.classList.contains('cursor') ? el.classList.remove('cursor') : showTools(); return; }
+      showTools();
+    }
     ev.clientX < innerWidth / 3 ? step(-1) : step(1);
   });
   el.addEventListener('dblclick', () => { if (zs > 1) { resetZoom(); applyT(); schedule(); } });
   addEventListener('resize', () => { if (open) applyT(); });
-  el.addEventListener('mousemove', () => { el.classList.add('cursor'); clearTimeout(cursorTimer); cursorTimer = setTimeout(() => el.classList.remove('cursor'), 1500); });
+  el.addEventListener('mousemove', () => { if (Date.now() - lastTouch < 1000) return;   // эмуляция мыши после касания
+    el.classList.add('cursor'); clearTimeout(cursorTimer); cursorTimer = setTimeout(() => el.classList.remove('cursor'), 1500); });
   return { start, view, close, applySettings, get open() { return open; } };
 })();
 
@@ -3140,7 +3212,7 @@ if (APP) {
   fwd('abStart', 'start'); fwd('abGal', 'galleryBtn'); fwd('abFav', 'favGal'); fwd('abScan', 'scan');
   $('scan').addEventListener('click', () => Pane.close());
   $('abDirs').onclick = () => Pane.open('dirs'); $('abSet').onclick = () => Pane.open('set'); $('paneDone').onclick = () => Pane.close();
-  const dirN = () => { $('abDirN').textContent = sources.length ? '(' + sources.length + ')' : ''; };
+  const dirN = () => { $('abDirN').textContent = sources.length || ''; };
   new MutationObserver(dirN).observe($('sources'), { childList: true }); dirN();
   // показ и галерея открываются поверх; по выходу — сразу на карту
   const shut = () => { if ($('show').classList.contains('open') || !$('gallery').hidden) Pane.close(); };
