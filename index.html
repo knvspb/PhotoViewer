@@ -396,7 +396,7 @@
 <aside>
   <header class="top">
     <h1>letsseetheworld <span style="font-weight:500">PhotoViewer</span></h1>
-    <span id="ver" class="hint" title="Версия страницы. Если после обновления на GitHub она старая — Ctrl+F5">v2026-12-06.7</span>
+    <span id="ver" class="hint" title="Версия страницы. Если после обновления на GitHub она старая — Ctrl+F5">v2026-12-06.8</span>
   </header>
 
   <div id="paneHead"><b id="paneTitle"></b><span class="grow"></span><button id="paneDone" class="primary">✓ Готово</button></div>
@@ -1096,18 +1096,17 @@ function renderNode(s, node, depth, i) {
     : s.kind === 'files' ? '<span class="tag" title="Доступ только до перезагрузки страницы">сеанс</span>'
     : s.perm !== 'granted' ? '<span class="tag warn">нет доступа</span>' : '';
   row.innerHTML = `<button class="tw" ${leaf ? 'disabled' : ''} title="Подпапки">${leaf ? '' : open ? '▾' : '▸'}</button>
-    <input type="checkbox" ${own ? 'checked' : ''} ${blocked ? 'disabled' : ''} title="Учитывать в слайд-шоу и на карте">
+    <input type="checkbox" ${own && !blocked ? 'checked' : ''} title="Учитывать в слайд-шоу и на карте">
     <span class="name" title="${esc(node.path ? s.name + '/' + node.path : s.name)} — щёлкните, чтобы выбрать">${isRoot ? '📁' : '📂'} ${esc(node.name)}</span>${tag}
     ${isSel ? '<button data-a="only" title="Отметить только эту папку (с подпапками), остальные снять">◉ только эта</button><button data-a="play" title="Слайд-шоу только по этой папке">▶</button>' : ''}
     ${isRoot && s.perm !== 'granted' ? '<button data-a="grant" title="Разрешить чтение">🔓</button>' : ''}
     ${isRoot ? `<button data-a="up" title="Выше">↑</button><button data-a="down" title="Ниже">↓</button>
     <button data-a="del" title="Убрать из списка (файлы не трогаются)">✕</button>` : ''}`;
   const cb = row.querySelector('input');
-  cb.indeterminate = own && (hasExcludedInside(s, node.path) || [...s.noFiles].some(x => under(x, node.path)));
+  cb.indeterminate = own && !blocked && (hasExcludedInside(s, node.path) || [...s.noFiles].some(x => under(x, node.path)));
   cb.onchange = () => {
-    if (isRoot) s.enabled = cb.checked;
-    else if (cb.checked) s.excluded.delete(node.path); else s.excluded.add(node.path);
-    if (cb.checked) for (const x of [...s.noFiles]) if (under(x, node.path)) s.noFiles.delete(x);   // включили папку целиком
+    if (cb.checked) includePath(s, node.path);          // включить папку целиком (и путь к ней, если он был выключен)
+    else if (isRoot) s.enabled = false; else s.excluded.add(node.path);
     renderSources(); persistSources(); onTreeChanged(cb.checked);
   };
   row.querySelector('.tw').onclick = async () => {
@@ -1148,6 +1147,27 @@ function checkAll(on) {
   for (const x of sources) { x.enabled = on; if (on) { x.excluded.clear(); x.noFiles.clear(); } }
   renderSources(); persistSources(); onTreeChanged(on);
   status(on ? 'Отмечены все папки' : 'Отметки сняты со всех папок');
+}
+// Включить папку path целиком. Если выключен путь к ней (корень или папка выше), он включается «частично»:
+// соседние папки на пути остаются выключенными, а файлы, лежащие прямо в папках на пути, не берутся.
+function includePath(s, path) {
+  const partial = (node, keep) => {
+    s.noFiles.add(node.path);
+    for (const c of node.children || []) if (c.name !== keep) s.excluded.add(c.path);
+  };
+  const segs = path.split('/').filter(Boolean);
+  let off = !s.enabled;                                  // выключено ли выше по пути (тогда всё внутри тоже было выключено)
+  s.enabled = true; if (off && segs.length) partial(s.tree, segs[0]);
+  let node = s.tree;
+  for (let k = 0; k < segs.length && node; k++) {
+    const c = (node.children || []).find(x => x.name === segs[k]); if (!c) break;
+    off = off || s.excluded.has(c.path); s.excluded.delete(c.path);
+    if (off && k < segs.length - 1) partial(c, segs[k + 1]);
+    node = c;
+  }
+  for (const x of [...s.excluded]) if (x !== path && under(x, path)) s.excluded.delete(x);   // внутри — всё
+  s.excluded.delete(path);
+  for (const x of [...s.noFiles]) if (under(x, path)) s.noFiles.delete(x);
 }
 function onlyThis(s, path) {
   for (const x of sources) x.enabled = x === s;
