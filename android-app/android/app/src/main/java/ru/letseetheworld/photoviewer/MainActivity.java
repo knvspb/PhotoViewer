@@ -5,7 +5,7 @@ import android.view.WindowManager;
 import com.getcapacitor.BridgeActivity;
 
 /**
- * Обёртка веб-приложения letseetheworld PhotoViewer.
+ * Обёртка веб-приложения letsseetheworld PhotoViewer.
  * - SafPlugin: выбор папок через системный диалог (в т.ч. флешки на Android TV);
  * - AppWebViewClient: отдаёт файлы этих папок странице по адресам https://localhost/_saf_/… (с поддержкой Range)
  *   и перехватывает возврат из входа в Яндекс.

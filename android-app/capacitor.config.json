@@ -1,6 +1,6 @@
 {
   "appId": "ru.letseetheworld.photoviewer",
-  "appName": "letseetheworld PhotoViewer",
+  "appName": "letsseetheworld PhotoViewer",
   "webDir": "www",
   "android": {
     "allowMixedContent": false,

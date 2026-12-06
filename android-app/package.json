@@ -1,8 +1,8 @@
 {
-  "name": "letseetheworld-photoviewer-android",
+  "name": "letsseetheworld-photoviewer-android",
   "private": true,
   "version": "1.0.0",
-  "description": "Android / Android TV wrapper (Capacitor) for letseetheworld PhotoViewer",
+  "description": "Android / Android TV wrapper (Capacitor) for letsseetheworld PhotoViewer",
   "scripts": {
     "prepare-www": "node scripts/prepare-www.mjs",
     "sync": "npm run prepare-www && npx cap sync android"
