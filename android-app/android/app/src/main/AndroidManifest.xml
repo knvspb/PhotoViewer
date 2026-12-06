@@ -41,6 +41,13 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- геометки в EXIF: с Android 10 система вырезает GPS из фото и видео в общих папках,
+         если у приложения нет ACCESS_MEDIA_LOCATION (а оно выдаётся вместе с доступом к фото и видео) -->
+    <uses-permission android:name="android.permission.ACCESS_MEDIA_LOCATION" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
 
     <!-- работает и на телефонах, и на Android TV (пульт вместо сенсорного экрана) -->
     <uses-feature android:name="android.software.leanback" android:required="false" />

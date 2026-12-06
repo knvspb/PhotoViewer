@@ -360,7 +360,7 @@
 <aside>
   <header class="top">
     <h1>letseetheworld <span style="font-weight:500">PhotoViewer</span></h1>
-    <span id="ver" class="hint" title="Версия страницы. Если после обновления на GitHub она старая — Ctrl+F5">v2026-12-06.3</span>
+    <span id="ver" class="hint" title="Версия страницы. Если после обновления на GitHub она старая — Ctrl+F5">v2026-12-06.4</span>
   </header>
 
   <div id="paneHead"><b id="paneTitle"></b><span class="grow"></span><button id="paneDone" class="primary">✓ Готово</button></div>
@@ -615,6 +615,21 @@ const NATIVE = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.is
 const plugin = (n) => NATIVE ? (Capacitor.registerPlugin ? Capacitor.registerPlugin(n) : Capacitor.Plugins[n]) : null;
 const Saf = plugin('Saf');
 const safUrl = (uri) => '/_saf_/file?u=' + encodeURIComponent(uri);
+/* Геометки на Android 10+: без разрешения «доступ к местоположению в медиа» система вырезает GPS из EXIF.
+   SAF_LOC — есть ли оно; от него зависит ключ кэша, чтобы вырезанные (пустые) геометки не застревали в кэше. */
+let SAF_LOC = true, safLocAsked = false;
+async function initMediaLocation() {
+  if (!Saf || !Saf.mediaLocationState) return;
+  try { SAF_LOC = !!(await Saf.mediaLocationState()).granted; } catch { }
+}
+async function ensureMediaLocation(force) {
+  if (!NATIVE || SAF_LOC || (safLocAsked && !force) || !sources.some(s => s.kind === 'saf' && s.enabled)) return;
+  safLocAsked = true;
+  try {
+    const r = await Saf.requestMediaLocation();
+    if (r.granted && !SAF_LOC) { SAF_LOC = true; metaMem.clear(); gpsMem.clear(); }   // перечитать уже без вырезанных геометок
+  } catch (e) { console.warn('requestMediaLocation', e); }
+}
 // «Файл» с чтением по кускам (Range) — для MP4-метаданных и EXIF без скачивания всего файла
 const rangeFile = (url, size, name) => ({ name, size, slice: (a, b) => ({ arrayBuffer: async () =>
   (await fetch(url, { headers: { Range: `bytes=${a}-${Math.min(b, size) - 1}` } })).arrayBuffer() }) });
@@ -1090,6 +1105,7 @@ $('addDir').onclick = async () => {
       if (sources.some(s => s.kind === 'saf' && s.uri === r.uri)) { status('Эта папка уже в списке'); return; }
       sources.push(newSource({ id: crypto.randomUUID(), name: r.name || 'Папка', kind: 'saf', uri: r.uri, tree: { name: r.name || 'Папка', path: '', docId: null, children: null } }));
       renderSources(); persistSources();
+      ensureMediaLocation(true);                       // сразу спросить доступ к геометкам в фото
     } catch (e) { if (!/отмен|cancel/i.test(e.message || '')) notice('Не удалось открыть папку: ' + (e.message || e), true); }
     return;
   }
@@ -1530,7 +1546,7 @@ async function ensureMeta(list, onProgress) {
       if (e.cloud) { remember(e, e.cloud.meta); done++; continue; }      // Яндекс уже прислал дату и геометку; модели камеры в API нет
       try {
         const f = e.saf ? e.rangeFile() : await e.getFile();
-        const ck = `m3|${e.key}|${e.saf ? e.saf.size : f.size}|${e.saf ? e.saf.mtime : f.lastModified}`;
+        const ck = `m3|${e.key}|${e.saf ? e.saf.size : f.size}|${e.saf ? e.saf.mtime : f.lastModified}` + (e.saf ? (SAF_LOC ? '|loc' : '|noloc') : '');   // папки Android: старый кэш (без пометки) мог хранить вырезанные геометки
         let v = await DB.get('meta', ck).catch(() => null);
         if (v) fromCache++;
         else {
@@ -3113,6 +3129,7 @@ async function scanGps({ fit = true } = {}) {
   saveSettings();
   const all = await collect('checked'); if (!all) return;
   mapAll = all;
+  await ensureMediaLocation();
   $('scan').disabled = true;
   const t0 = performance.now();
   try {
@@ -3123,6 +3140,9 @@ async function scanGps({ fit = true } = {}) {
     MapView.setPoints(pts, { fit });
     const sec = ((performance.now() - t0) / 1000).toFixed(1);
     status(`Фото с геометками: ${pts.length} из ${all.length}${filterActive() ? ' (с фильтром)' : ''} · прочитано ${r.read}, из кэша ${r.fromCache + r.cached} · ${sec} с`);
+    if (NATIVE && !SAF_LOC && all.some(e => e.saf))
+      notice('Android скрывает геометки в фото: приложению не дан доступ к местоположению в медиафайлах. ' +
+        'Разрешите его: Настройки → Приложения → letseetheworld PhotoViewer → Разрешения → «Фото и видео» (разрешить), затем снова «Найти фото».', true);
   } finally { progress(null); $('scan').disabled = false; renderCams(); }
 }
 $('scan').onclick = () => scanGps();
@@ -3308,7 +3328,7 @@ $('addYa').onclick = () => YaUI.open();
   if (r && !r.ok) notice('Яндекс не выдал доступ: ' + r.error, true);
   if (r && r.ok && sessionStorage.getItem('ya-pending')) { sessionStorage.removeItem('ya-pending'); YaUI.open(); }
 }
-loadSources();
+initMediaLocation().finally(loadSources);   // сначала узнать, видны ли геометки (от этого зависит ключ кэша)
 </script>
 </body>
 </html>

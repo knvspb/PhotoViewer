@@ -8,7 +8,14 @@ import android.content.UriPermission;
 import android.database.Cursor;
 import android.net.Uri;
 import android.provider.DocumentsContract;
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import androidx.activity.result.ActivityResult;
+import androidx.core.content.ContextCompat;
+import com.getcapacitor.PermissionState;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -22,8 +29,45 @@ import com.getcapacitor.annotation.CapacitorPlugin;
  * разрешением на чтение и список содержимого. Сами файлы страница читает по адресам
  * https://localhost/_saf_/file?u=<uri> (см. AppWebViewClient).
  */
-@CapacitorPlugin(name = "Saf")
+@CapacitorPlugin(
+    name = "Saf",
+    permissions = {
+        @Permission(alias = "mediaLocation", strings = { Manifest.permission.ACCESS_MEDIA_LOCATION }),
+        @Permission(alias = "media", strings = { Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO }),
+        @Permission(alias = "storage", strings = { Manifest.permission.READ_EXTERNAL_STORAGE })
+    }
+)
 public class SafPlugin extends Plugin {
+
+    /** Есть ли доступ к геометкам в EXIF (до Android 10 он есть всегда) */
+    static boolean hasMediaLocation(android.content.Context ctx) {
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
+            || ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_MEDIA_LOCATION) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private JSObject locState() {
+        JSObject r = new JSObject();
+        r.put("granted", hasMediaLocation(getContext()));
+        r.put("sdk", Build.VERSION.SDK_INT);
+        return r;
+    }
+
+    /** { granted, sdk } — без запроса */
+    @PluginMethod
+    public void mediaLocationState(PluginCall call) { call.resolve(locState()); }
+
+    /** Запросить доступ к фото/видео и к геометкам в них; ответ — { granted, sdk } */
+    @PluginMethod
+    public void requestMediaLocation(PluginCall call) {
+        if (hasMediaLocation(getContext())) { call.resolve(locState()); return; }
+        String[] aliases = Build.VERSION.SDK_INT >= 33
+            ? new String[] { "media", "mediaLocation" }
+            : new String[] { "storage", "mediaLocation" };
+        requestPermissionForAliases(aliases, call, "mediaLocationResult");
+    }
+
+    @PermissionCallback
+    private void mediaLocationResult(PluginCall call) { call.resolve(locState()); }
 
     @PluginMethod
     public void pickFolder(PluginCall call) {

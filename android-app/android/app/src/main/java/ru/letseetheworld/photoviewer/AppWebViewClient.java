@@ -2,7 +2,10 @@ package ru.letseetheworld.photoviewer;
 
 import android.graphics.Bitmap;
 import android.net.Uri;
+import android.os.Build;
 import android.os.ParcelFileDescriptor;
+import android.provider.DocumentsContract;
+import android.provider.MediaStore;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
@@ -13,6 +16,7 @@ import java.io.InputStream;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class AppWebViewClient extends BridgeWebViewClient {
     /** Адрес возврата, зарегистрированный в приложении Яндекс OAuth (сравниваем без учёта регистра) */
@@ -63,7 +67,8 @@ public class AppWebViewClient extends BridgeWebViewClient {
             Uri doc = Uri.parse(request.getUrl().getQueryParameter("u"));
             String mime = bridge.getContext().getContentResolver().getType(doc);
             if (mime == null) mime = "application/octet-stream";
-            ParcelFileDescriptor pfd = bridge.getContext().getContentResolver().openFileDescriptor(doc, "r");
+            ParcelFileDescriptor pfd = openOriginal(doc, mime);
+            if (pfd == null) pfd = bridge.getContext().getContentResolver().openFileDescriptor(doc, "r");
             if (pfd == null) throw new IOException("нет файла");
             long size = pfd.getStatSize();
             InputStream in = new ParcelFileDescriptor.AutoCloseInputStream(pfd);
@@ -93,6 +98,35 @@ public class AppWebViewClient extends BridgeWebViewClient {
             return new WebResourceResponse("text/plain", "utf-8", 403, "Forbidden", headers, null);
         } catch (Exception e) {
             return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", headers, null);
+        }
+    }
+
+    // ---------- геометки: с Android 10 система отдаёт фото/видео из общих папок с вырезанными GPS-тегами.
+    // С разрешением ACCESS_MEDIA_LOCATION файл можно открыть «как есть»: документ SAF → URI MediaStore →
+    // setRequireOriginal. Если не вышло (флешка, нет в MediaStore, нет разрешения) — читаем обычным способом.
+    private static final Uri NONE = Uri.EMPTY;
+    private final Map<String, Uri> mediaUris = new ConcurrentHashMap<>();
+
+    private ParcelFileDescriptor openOriginal(Uri doc, String mime) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null;      // до Android 10 ничего не вырезается
+        if (!(mime.startsWith("image/") || mime.startsWith("video/") || mime.equals("application/octet-stream"))) return null;   // RAW часто без типа
+        if (!SafPlugin.hasMediaLocation(bridge.getContext())) return null;
+        try {
+            Uri media = mediaUris.get(doc.toString());
+            if (media == null) {
+                media = NONE;
+                try {
+                    if (DocumentsContract.isDocumentUri(bridge.getContext(), doc)) {
+                        Uri m = MediaStore.getMediaUri(bridge.getContext(), doc);
+                        if (m != null) media = m;
+                    }
+                } catch (Exception ignored) { }
+                mediaUris.put(doc.toString(), media);
+            }
+            if (media == NONE || media.equals(NONE)) return null;
+            return bridge.getContext().getContentResolver().openFileDescriptor(MediaStore.setRequireOriginal(media), "r");
+        } catch (Exception e) {
+            return null;
         }
     }
 
