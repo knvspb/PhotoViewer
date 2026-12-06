@@ -83,6 +83,25 @@
   #camList .chip .n { color: var(--muted); font-size: 11px; }
   #camList { max-height: 140px; overflow-y: auto; }
   main { position: relative; min-width: 0; z-index: 0; }
+  /* Приложение (APK): на главном экране только карта и кнопки; папки и настройки — отдельные окна */
+  #paneHead, #appBar { display: none; }
+  body.app { grid-template-columns: 1fr !important; grid-template-rows: 1fr !important; }
+  body.app aside { display: none; position: fixed; inset: 0; z-index: 3000; border: 0; padding: 0 16px 24px; }
+  body.app.pane aside { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); gap: 0 14px; align-content: start; align-items: start; }
+  body.app aside > * { min-width: 0; }
+  body.app #paneHead { display: flex; align-items: center; gap: 10px; grid-column: 1 / -1; position: sticky; top: 0; z-index: 2;
+    background: var(--bg); padding: 10px 0; border-bottom: 1px solid var(--line); margin-bottom: 8px; font-size: 17px; }
+  body.app.pane-dirs aside > :not(#paneHead, #dirCard) { display: none; }
+  body.app.pane-dirs #dirCard { grid-column: 1 / -1; max-width: 900px; width: 100%; justify-self: center; }
+  body.app.pane-set aside > #dirCard, body.app aside > #foot, body.app #playCard > .row:has(#start) { display: none; }
+  body.app header.top { grid-column: 1 / -1; order: 1; justify-content: center; opacity: .7; margin-top: 12px; }
+  body.app #paneHead { order: -1; }
+  body.app .maplibregl-ctrl-top-left { top: 52px; }
+  body.app #appBar { display: flex; flex-wrap: wrap; gap: 8px; position: absolute; top: 10px; left: 10px; right: 60px; z-index: 10; pointer-events: none; }
+  body.app #appBar button { pointer-events: auto; font-size: 15px; padding: 8px 14px; box-shadow: 0 2px 8px rgba(0,0,0,.35); }
+  body.app main > #foot { position: absolute; left: 10px; bottom: 34px; z-index: 10; max-width: calc(100% - 20px); pointer-events: none;
+    background: color-mix(in srgb, var(--bg) 85%, transparent); border-radius: 8px; padding: 4px 10px; }
+  body.app main > #foot:has(#status:empty):has(#prog[hidden]) { display: none; }
   #map { isolation: isolate; }   /* маркеры с z-index не должны вылезать поверх галереи и показа */
   #map { position: absolute; inset: 0; }
   h1 { font-size: 16px; margin: 0; }
@@ -303,10 +322,11 @@
 <aside>
   <header class="top">
     <h1>letseetheworld <span style="font-weight:500">PhotoViewer</span></h1>
-    <span id="ver" class="hint" title="Версия страницы. Если после обновления на GitHub она старая — Ctrl+F5">v2026-12-06.1</span>
+    <span id="ver" class="hint" title="Версия страницы. Если после обновления на GitHub она старая — Ctrl+F5">v2026-12-06.2</span>
   </header>
 
-  <section class="card">
+  <div id="paneHead"><b id="paneTitle"></b><span class="grow"></span><button id="paneDone" class="primary">✓ Готово</button></div>
+  <section class="card" id="dirCard">
     <div class="card-h">Папки
       <span class="grow"></span>
       <button id="addDir" class="primary sm" title="Добавить папку (можно несколько раз или перетащить сразу несколько)">+ Папка</button>
@@ -464,7 +484,7 @@
     </div>
   </section>
 
-  <section class="card">
+  <section class="card" id="mapCard">
     <div class="card-h">Карта</div>
     <button id="scan" class="primary" style="width:100%">🗺 Найти фото с геометками</button>
     <div class="kv">
@@ -498,7 +518,16 @@
   <div id="foot"><progress id="prog" hidden></progress>
   <div id="status"></div></div>
 </aside>
-<main><div id="map"></div></main>
+<main><div id="map"></div>
+  <div id="appBar">
+    <button id="abDirs" title="Выбор папок">📁 Папки <span id="abDirN" class="hint"></span></button>
+    <button id="abStart" class="primary">▶ Слайд-шоу</button>
+    <button id="abGal">▦ Галерея</button>
+    <button id="abFav" title="Галерея избранного">★</button>
+    <button id="abScan" title="Найти фото с геометками и показать на карте">🗺 Найти фото</button>
+    <button id="abSet">⚙ Настройки</button>
+  </div>
+</main>
 
 <div id="yaModal" class="modal" hidden>
   <div class="mbox">
@@ -555,6 +584,8 @@ const rangeFile = (url, size, name) => ({ name, size, slice: (a, b) => ({ arrayB
 // секреты сборки APK (lib/app-config.js создаётся только при сборке приложения)
 if (NATIVE) document.write('<script src="lib/app-config.js"><\/script>');
 const TV = /[?&]tv\b/.test(location.search) || (NATIVE && navigator.maxTouchPoints === 0);
+const APP = NATIVE || /[?&]app\b/.test(location.search);   // компактный экран приложения (в браузере — по ?app)
+if (APP) document.body.classList.add('app');
 
 function status(msg) { $('status').textContent = msg || ''; }
 // Заметное сообщение прямо под кнопками добавления папок
@@ -563,6 +594,7 @@ function notice(msg, isErr, sticky) {
   if (!msg && n.dataset.sticky) return;            // постоянные предупреждения (нет библиотек / API) не сбрасываем
   n.dataset.sticky = sticky ? '1' : ''; n.textContent = msg || ''; n.hidden = !msg; n.classList.toggle('err', !!isErr);
   if (msg) n.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  if (msg && APP && !sticky && !document.body.classList.contains('pane-dirs')) status(msg);   // окно папок закрыто — сообщение внизу карты
 }
 window.addEventListener('error', (e) => notice('Ошибка скрипта: ' + e.message + '\nСообщите об этом разработчику (F12 → Console покажет подробности).', true));
 window.addEventListener('unhandledrejection', (e) => { if (e.reason && e.reason.name === 'AbortError') return; notice('Ошибка: ' + (e.reason && e.reason.message || e.reason), true); });
@@ -3085,6 +3117,39 @@ else if (!hasFSA && !NATIVE) {
     'Папки можно добавлять, но доступ не сохранится: после перезагрузки страницы их придётся выбрать снова. Для полного режима — Chrome или Edge.', false, true);
   $('addDirCompat').hidden = true;
 }
+/* ============================ приложение: окна «Папки» и «Настройки» ============================ */
+const Pane = (() => {
+  let cur = null;
+  function open(kind) {
+    cur = kind; const b = document.body.classList;
+    b.add('pane'); b.toggle('pane-dirs', kind === 'dirs'); b.toggle('pane-set', kind === 'set');
+    $('paneTitle').textContent = kind === 'dirs' ? '📁 Папки' : '⚙ Настройки';
+    document.querySelector('aside').scrollTop = 0;
+    if (TV) setTimeout(() => $('paneDone').focus(), 50);
+  }
+  function close() {
+    if (!cur) return; const was = cur; cur = null;
+    document.body.classList.remove('pane', 'pane-dirs', 'pane-set');
+    if (TV) setTimeout(() => (was === 'dirs' ? $('abDirs') : $('abSet')).focus(), 50);
+  }
+  return { open, close, get cur() { return cur; } };
+})();
+if (APP) {
+  document.querySelector('main').appendChild($('foot'));          // строка состояния и прогресс — поверх карты
+  const fwd = (id, to, pre) => $(id).addEventListener('click', () => { pre && pre(); $(to).click(); });
+  fwd('abStart', 'start'); fwd('abGal', 'galleryBtn'); fwd('abFav', 'favGal'); fwd('abScan', 'scan');
+  $('scan').addEventListener('click', () => Pane.close());
+  $('abDirs').onclick = () => Pane.open('dirs'); $('abSet').onclick = () => Pane.open('set'); $('paneDone').onclick = () => Pane.close();
+  const dirN = () => { $('abDirN').textContent = sources.length ? '(' + sources.length + ')' : ''; };
+  new MutationObserver(dirN).observe($('sources'), { childList: true }); dirN();
+  // показ и галерея открываются поверх; по выходу — сразу на карту
+  const shut = () => { if ($('show').classList.contains('open') || !$('gallery').hidden) Pane.close(); };
+  new MutationObserver(shut).observe($('show'), { attributes: true, attributeFilter: ['class'] });
+  new MutationObserver(shut).observe($('gallery'), { attributes: true, attributeFilter: ['hidden'] });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && Pane.cur && !Show.open && !Gallery.isOpen && $('yaModal').hidden) { Pane.close(); e.preventDefault(); } });
+  // первый запуск — сразу к выбору папок
+  setTimeout(() => { if (!sources.length) Pane.open('dirs'); }, 400);
+}
 /* ============================ пульт ТВ: перемещение фокуса стрелками, «Назад» ============================ */
 if (TV) {
   document.body.classList.add('tv');
@@ -3096,7 +3161,7 @@ if (TV) {
     return el.checkVisibility ? el.checkVisibility({ visibilityProperty: true, contentVisibilityAuto: true }) : getComputedStyle(el).visibility !== 'hidden';
   };
   // активный «слой»: окно Диска → панель настроек в просмотре → галерея → основная страница
-  const layer = () => !$('yaModal').hidden ? $('yaModal') : Show.open ? (!$('showPanel').hidden ? $('showPanel') : null) : Gallery.isOpen ? $('gallery') : document.body;
+  const layer = () => !$('yaModal').hidden ? $('yaModal') : Show.open ? (!$('showPanel').hidden ? $('showPanel') : null) : Gallery.isOpen ? $('gallery') : Pane.cur ? document.querySelector('aside') : document.body;
   function move(dir) {
     const L = layer(); if (!L) return false;
     const cands = [...L.querySelectorAll(SEL)].filter(el => visible(el) && !(L === document.body && el.closest('#gallery, #show, #yaModal')));
@@ -3142,6 +3207,7 @@ if (NATIVE) {
     if (!$('yaModal').hidden) { $('yaClose').click(); return; }
     if (Show.open) { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); return; }
     if (Gallery.isOpen) { Gallery.close(); return; }
+    if (Pane.cur) { Pane.close(); return; }
     if (App.minimizeApp) App.minimizeApp(); else App.exitApp();
   });
   $('addDirCompat').hidden = true;
