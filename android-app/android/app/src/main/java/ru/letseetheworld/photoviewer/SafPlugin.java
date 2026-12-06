@@ -8,6 +8,11 @@ import android.content.UriPermission;
 import android.database.Cursor;
 import android.net.Uri;
 import android.provider.DocumentsContract;
+import android.provider.MediaStore;
+import android.util.Base64;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import android.Manifest;
 import android.content.pm.PackageManager;
 import android.os.Build;
@@ -164,5 +169,137 @@ public class SafPlugin extends Plugin {
         } catch (Exception ignored) {}
         int i = docId.lastIndexOf(':');
         return i >= 0 ? docId.substring(i + 1) : docId;
+    }
+
+    // ---------- экспорт: CSV через «Сохранить как», копирование избранного в выбранную папку ----------
+
+    /** Системное окно «Сохранить как»: { name, mime, text } → { saved, name } */
+    @PluginMethod
+    public void saveFile(PluginCall call) {
+        Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType(call.getString("mime", "text/plain"));
+        i.putExtra(Intent.EXTRA_TITLE, call.getString("name", "export.txt"));
+        try {
+            startActivityForResult(call, i, "saveResult");
+        } catch (ActivityNotFoundException e) {
+            call.reject("На этом устройстве нет системного окна сохранения файлов", "NO_PICKER");
+        }
+    }
+
+    @ActivityCallback
+    private void saveResult(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null || result.getData().getData() == null) {
+            call.reject("Сохранение отменено", "CANCELLED");
+            return;
+        }
+        Uri u = result.getData().getData();
+        try (OutputStream os = getContext().getContentResolver().openOutputStream(u, "wt")) {
+            if (os == null) throw new java.io.IOException("нет доступа к файлу");
+            os.write(call.getString("text", "").getBytes(StandardCharsets.UTF_8));
+            JSObject r = new JSObject();
+            r.put("saved", true);
+            r.put("name", displayNameOf(u));
+            call.resolve(r);
+        } catch (Exception e) {
+            call.reject("Не удалось записать файл: " + e.getMessage());
+        }
+    }
+
+    /** Папка для записи (копирование избранного): { uri, name } */
+    @PluginMethod
+    public void pickTarget(PluginCall call) {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION);
+        try {
+            startActivityForResult(call, i, "targetResult");
+        } catch (ActivityNotFoundException e) {
+            call.reject("На этом устройстве нет системного окна выбора папок", "NO_PICKER");
+        }
+    }
+
+    @ActivityCallback
+    private void targetResult(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null || result.getData().getData() == null) {
+            call.reject("Выбор папки отменён", "CANCELLED");
+            return;
+        }
+        Uri tree = result.getData().getData();
+        try {
+            getContext().getContentResolver().takePersistableUriPermission(tree,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+        } catch (SecurityException ignored) { }
+        JSObject r = new JSObject();
+        r.put("uri", tree.toString());
+        r.put("name", displayName(tree, DocumentsContract.getTreeDocumentId(tree)));
+        call.resolve(r);
+    }
+
+    private Uri createIn(String target, String mime, String name) throws Exception {
+        Uri tree = Uri.parse(target);
+        Uri dir = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree));
+        Uri out = DocumentsContract.createDocument(getContext().getContentResolver(), dir, mime, name);   // при совпадении имени система добавит (1)
+        if (out == null) throw new java.io.IOException("не удалось создать файл");
+        return out;
+    }
+
+    /** Исходный файл — с геометками, если есть доступ к местоположению в медиа (иначе обычный) */
+    private InputStream openSource(Uri src) throws Exception {
+        ContentResolver cr = getContext().getContentResolver();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && hasMediaLocation(getContext())) {
+            try {
+                Uri m = MediaStore.getMediaUri(getContext(), src);
+                if (m != null) {
+                    InputStream in = cr.openInputStream(MediaStore.setRequireOriginal(m));
+                    if (in != null) return in;
+                }
+            } catch (Exception ignored) { }
+        }
+        return cr.openInputStream(src);
+    }
+
+    /** Копировать документ: { target (папка из pickTarget), src (uri файла), name } */
+    @PluginMethod
+    public void copyFile(PluginCall call) {
+        try {
+            Uri src = Uri.parse(call.getString("src"));
+            String mime = getContext().getContentResolver().getType(src);
+            if (mime == null) mime = "application/octet-stream";
+            Uri out = createIn(call.getString("target"), mime, call.getString("name", "file"));
+            try (InputStream in = openSource(src); OutputStream os = getContext().getContentResolver().openOutputStream(out)) {
+                if (in == null || os == null) throw new java.io.IOException("нет доступа");
+                byte[] buf = new byte[1 << 16];
+                int n;
+                while ((n = in.read(buf)) > 0) os.write(buf, 0, n);
+            }
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("Не удалось скопировать: " + e.getMessage());
+        }
+    }
+
+    /** Записать файл из base64 (например, с Яндекс.Диска): { target, name, mime, base64 } */
+    @PluginMethod
+    public void writeFile(PluginCall call) {
+        try {
+            Uri out = createIn(call.getString("target"), call.getString("mime", "application/octet-stream"), call.getString("name", "file"));
+            try (OutputStream os = getContext().getContentResolver().openOutputStream(out)) {
+                if (os == null) throw new java.io.IOException("нет доступа");
+                os.write(Base64.decode(call.getString("base64", ""), Base64.DEFAULT));
+            }
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("Не удалось записать: " + e.getMessage());
+        }
+    }
+
+    private String displayNameOf(Uri u) {
+        try (Cursor c = getContext().getContentResolver().query(u, new String[] { DocumentsContract.Document.COLUMN_DISPLAY_NAME }, null, null, null)) {
+            if (c != null && c.moveToFirst()) return c.getString(0);
+        } catch (Exception ignored) { }
+        return null;
     }
 }
