@@ -452,7 +452,7 @@
 <aside>
   <header class="top">
     <h1>letsseetheworld <span style="font-weight:500">PhotoViewer</span></h1>
-    <span id="ver" class="hint" title="Версия страницы. Если после обновления на GitHub она старая — Ctrl+F5">v2026-12-07.2</span>
+    <span id="ver" class="hint" title="Версия страницы. Если после обновления на GitHub она старая — Ctrl+F5">v2026-12-07.3</span>
   </header>
 
   <div id="paneHead"><b id="paneTitle"></b><span class="grow"></span><button id="paneDone" class="primary">✓ Готово</button></div>
@@ -3119,12 +3119,24 @@ const Show = (() => {
   }
   // Просмотр одного фото: листаем соседние по всем папкам (порядок имён), без таймера
   async function view(entry, pool, label) {
-    // по умолчанию — отмеченные папки (уже прочитанный список), а не все подключённые: их может быть в разы больше
-    let all = pool && pool.length ? pool : await collect('checked', { cached: true }) || [];
+    // фото открываем СРАЗУ; соседей берём из списка галереи или из отмеченных папок (без фильтров и сортировки —
+    // они могут требовать чтения EXIF всех фото). Если список ещё не прочитан — читаем в фоне и подставляем
     viewLabel = pool && pool.length ? (label || 'галерея') : 'отмеченные папки';
-    let i = all.findIndex(x => x.key === entry.key);
-    if (i < 0) { all = [entry]; i = 0; }
-    start({ list: all, base: all, startAt: i, view: true, ...showOptions(), loop: true });
+    const ready = pool && pool.length ? pool : listCache.get('checked|');
+    const go = (all) => { let i = all.findIndex(x => x.key === entry.key); if (i < 0) { all = [entry]; i = 0; }
+      start({ list: all, base: all, startAt: i, view: true, ...showOptions(), loop: true }); };
+    if (ready) return go(ready);
+    go([entry]);
+    const all = await collect('checked', { cached: true, nofilter: true }).catch(() => null);
+    if (!all || !open || !viewMode || list.length !== 1 || list[0] !== entry) return;   // закрыли или уже другой набор
+    const i = all.findIndex(x => x.key === entry.key); if (i < 0) return;
+    list = base = all; idx = i; cnt.pos = [i + 1, all.length];
+    const fix = (n) => {                                   // подпись — когда фото уже отрисовано (иначе отрисовка её перезапишет)
+      if (!open || list !== all || idx !== i) return;
+      if (shown !== entry) { if (n < 50) setTimeout(() => fix(n + 1), 100); return; }
+      capS.note = `Просмотр · ${viewLabel} · ${i + 1} / ${all.length}`; paintCap(); counters(shown, token);
+    };
+    fix(0);
   }
   // ▶ Слайд-шоу с текущего фото (из просмотра) или смена набора на ходу — по текущим настройкам
   async function playFromHere() {
