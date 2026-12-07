@@ -58,7 +58,7 @@
   details.more { margin-top: 8px; }
   details.more summary { font-size: 12px; color: var(--muted); cursor: pointer; }
   details.more[open] summary { margin-bottom: 4px; }
-  #playOpts:not(:has(input[name=scope][value=selected]:checked)) .sel-l { display: none; }
+  #selOpts:not(:has(input[name=scope][value=selected]:checked)) .sel-l { display: none; }
   /* строки настроек показа: подпись слева, переключатели справа */
   .orow { display: grid; grid-template-columns: 62px minmax(0, 1fr); align-items: center; gap: 6px; margin-top: 6px; }
   .orow .seg label { padding: 4px 5px; font-size: 11.5px; }
@@ -66,8 +66,8 @@
   .orow > span { font-size: 11px; color: var(--muted); }
   .orow .chips { margin-top: 0; }
   .seg.corner label { padding: 1px 5px; font-size: 11px; }
-  #playOpts:not(:has(input[name=mode][value=smart]:checked)) .smartcfg { display: none; }
-  #playOpts:has(input[name=mode][value=smart]:checked) .nlab { display: none; }
+  #slideOpts:not(:has(input[name=mode][value=smart]:checked)) .smartcfg { display: none; }
+  #slideOpts:has(input[name=mode][value=smart]:checked) .nlab { display: none; }
   .smartcfg { margin: 4px 0 0 68px; font-size: 12px; }
   .smartcfg summary { cursor: pointer; color: var(--accent); }
   .smgrid { border-collapse: collapse; margin: 4px 0; white-space: nowrap; }
@@ -75,9 +75,12 @@
   .smgrid th { font-weight: 500; font-size: 10.5px; color: var(--muted); }
   .smgrid input[type=number].inl { width: 40px; }
   .sel-l { margin-left: 68px; }
-  #playOpts:not(:has(#auto:checked)) .chip:has(#interval) { opacity: .45; }
+  #slideOpts:not(:has(#auto:checked)) .chip:has(#interval) { opacity: .45; }
+  .optHome .sp-sub { display: none; }                         /* подзаголовок блока — только в панели ⚙ просмотра */
+  #showPanel .sp-sub { margin: 10px 0 4px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  #showPanel .pOpts:first-of-type .sp-sub { margin-top: 2px; }
   #filterCard:not(:has(#hideSim:checked)) #simThr, #filterCard:not(:has(#hideSim:checked)) #simVal { opacity: .4; }
-  #playOpts:not(:has(input[name=mode][value=nth]:checked)):not(:has(input[name=mode][value=smart]:checked)) .nlab { opacity: .45; }
+  #slideOpts:not(:has(input[name=mode][value=nth]:checked)):not(:has(input[name=mode][value=smart]:checked)) .nlab { opacity: .45; }
   .seg label.nlab { flex: 0 0 auto; cursor: default; }
   .sel-l { margin-top: 4px; }
   #camList .chip .n { color: var(--muted); font-size: 11px; }
@@ -93,7 +96,7 @@
     background: var(--bg); padding: 10px 0; border-bottom: 1px solid var(--line); margin-bottom: 8px; font-size: 17px; }
   body.app.pane-dirs aside > :not(#paneHead, #dirCard) { display: none; }
   body.app.pane-dirs #dirCard { grid-column: 1 / -1; max-width: 900px; width: 100%; justify-self: center; }
-  body.app.pane-set aside > #dirCard, body.app aside > #foot, body.app #playCard > .row:has(#start) { display: none; }
+  body.app.pane-set aside > #dirCard, body.app aside > #foot, body.app #filterCard > .row:has(#start) { display: none; }
   body.app header.top { grid-column: 1 / -1; order: 1; justify-content: center; opacity: .7; margin-top: 12px; }
   body.app #paneHead { order: -1; }
   body.app .maplibregl-ctrl-top-left { top: 52px; }
@@ -364,8 +367,6 @@
   @media (max-width: 760px) { #gGrid { padding: 8px; } #gInner { gap: 4px; } }
 
   /* --- выделение области на карте --- */
-  .selbox { position: absolute; border: 2px dashed var(--accent); background: color-mix(in srgb, var(--accent) 15%, transparent); pointer-events: none; z-index: 3; }
-  .selctl button.on { background: color-mix(in srgb, var(--accent) 30%, #fff); }
   .selctl button { font-size: 15px; }
 
   /* --- маркеры --- */
@@ -452,7 +453,7 @@
 <aside>
   <header class="top">
     <h1>letsseetheworld <span style="font-weight:500">PhotoViewer</span></h1>
-    <span id="ver" class="hint" title="Версия страницы. Если после обновления на GitHub она старая — Ctrl+F5">v2026-12-07.5</span>
+    <span id="ver" class="hint" title="Версия страницы. Если после обновления на GitHub она старая — Ctrl+F5">v2026-12-07.6</span>
   </header>
 
   <div id="paneHead"><b id="paneTitle"></b><span class="grow"></span><button id="paneDone" class="primary">✓ Готово</button></div>
@@ -482,9 +483,10 @@
     </details>
   </section>
 
-  <section class="card" id="playCard">
-    <div class="card-h">Просмотр</div>
-    <div id="playOptsHome"><div id="playOpts">
+  <section class="card" id="filterCard">
+    <div class="card-h">Выборка <span class="grow"></span><span id="fltState" class="hint"></span>
+      <button id="fltReset" class="sm" hidden title="Показывать всё">сбросить</button></div>
+    <div class="optHome"><div id="selOpts" class="pOpts"><div class="sp-sub">Выборка</div>
       <div class="orow"><span>Набор</span>
         <div class="seg">
           <label title="Отмеченные флажками папки"><input type="radio" name="scope" value="checked" checked>Отмеченные</label>
@@ -494,29 +496,6 @@
           <label title="Только отмеченные звёздочкой (избранное)"><input type="radio" name="scope" value="fav">★</label>
         </div></div>
       <div id="selLabel" class="hint sel-l"></div>
-      <div class="orow"><span>Порядок</span>
-        <div class="seg">
-          <label title="По именам папок и файлов"><input type="radio" name="mode" value="order" checked>Подряд</label>
-          <label title="Полностью случайно, без повторов"><input type="radio" name="mode" value="random">Случайно</label>
-          <label title="По порядку со случайным шагом, в среднем N (например 1, 10, 15, 23…); дойдя до конца — новый проход по ещё не показанным">
-            <input type="radio" name="mode" value="nth">Шаг</label>
-          <label title="Умный: прореживание по частоте съёмки — редкие фото показываются все, а при частой съёмке — каждое T-е (настройки ниже). Идёт по времени">
-            <input type="radio" name="mode" value="smart">Умный</label>
-          <label class="nlab" title="Средний шаг N для режимов «Шаг» и «Умный»">N<input type="number" id="nth" min="1" max="1000" value="5" class="inl"></label>
-        </div></div>
-      <details class="smartcfg">
-        <summary>Настройка умного режима</summary>
-        <table class="smgrid" title="Частота — сколько фото снято в окне вокруг каждого фото">
-          <tr><td>Окно</td><td colspan="3"><input type="number" id="smW" min="1" max="1440" value="10" class="inl"> мин</td></tr>
-          <tr><th></th><th>фото за окно</th><th>показывать</th></tr>
-          <tr><td>Редкие</td><td>≤ <input type="number" id="smP1" min="1" max="9999" value="1" class="inl"></td><td>каждое <input type="number" id="smT1" min="1" max="999" value="1" class="inl"></td></tr>
-          <tr><td>Обычные</td><td>≤ <input type="number" id="smP2" min="1" max="9999" value="15" class="inl"></td><td>каждое <input type="number" id="smT2" min="1" max="999" value="3" class="inl"></td></tr>
-          <tr><td>Частые</td><td>&gt; <b id="smP2b">15</b></td><td>каждое <input type="number" id="smT3" min="1" max="999" value="7" class="inl"></td></tr>
-          <tr title="0 — строго каждое T-е фото; 1 — шаг каждый раз случайный, от 1 до 2·T (нормальное распределение вокруг T); между — разброс меньше. В среднем шаг всегда T">
-            <td>Случ. шаг</td><td colspan="2"><input type="range" id="smR" min="0" max="1" step="0.1" value="0.5" style="width:110px;vertical-align:middle"> <b id="smRv">0.5</b></td></tr>
-        </table>
-        <div class="hint">«Фото за окно» — сколько снято в интервале ±½ окна вокруг фото. «Каждое 1» — показывать все. «Случайный шаг»: 0 — строго каждое T-е, 1 — шаг случайный от 1 до 2·T.</div>
-      </details>
       <div class="orow"><span>Сортировка</span>
         <div class="row" style="gap:6px;flex-wrap:nowrap">
           <div class="seg grow">
@@ -527,13 +506,38 @@
             <label title="По возрастанию"><input type="radio" name="sortDir" value="asc" checked>↑</label>
             <label title="По убыванию"><input type="radio" name="sortDir" value="desc">↓</label>
           </div></div></div>
-      <div class="orow"><span>Показ</span>
-        <div class="chips sm">
-          <label class="chip" title="Автоматическая смена кадров по таймеру. Выключите — листать вручную (↑/↓, клик, колесо)"><input type="checkbox" id="auto" checked>Авто</label>
-          <label class="chip" title="Интервал смены кадров, секунд">⏱<input type="number" id="interval" min="1" max="3600" step="0.5" value="5" class="inl">с</label>
-          <label class="chip" title="Плавная смена кадров"><input type="checkbox" id="fade" checked>Плавно</label>
-          <label class="chip" title="После последнего — снова с начала"><input type="checkbox" id="loop" checked>По кругу</label>
-        </div></div>
+    </div></div>
+    <div class="hint" style="margin:8px 0 4px">Фильтр — действует везде: слайд-шоу, галерея, карта</div>
+    <div class="chips sm" id="fmtChips">
+      <label class="chip" title="Фотографии (все форматы ниже)"><input type="checkbox" data-fmt="photo" checked><b>Фото</b></label>
+      <label class="chip" title="Видео с телефона: MP4, MOV, 3GP, WebM, MKV. По умолчанию выключено"><input type="checkbox" data-fmt="video"><b>Видео</b></label>
+      <span style="width:6px"></span>
+      <label class="chip" title=".jpg, .jpeg"><input type="checkbox" data-fmt="jpg" checked>JPG</label>
+      <label class="chip" title="CR2, CR3, NEF, ARW, DNG, RAF, ORF, RW2…"><input type="checkbox" data-fmt="raw" checked>RAW</label>
+      <label class="chip" title=".heic, .heif (iPhone)"><input type="checkbox" data-fmt="heic" checked>HEIC</label>
+      <label class="chip" title="PNG, WebP, GIF, TIFF, BMP, AVIF"><input type="checkbox" data-fmt="other" checked>другие</label>
+    </div>
+    <div class="row" style="gap:6px;margin-top:6px;flex-wrap:nowrap" title="Из каждой серии похожих кадров (бёрст, дубли, RAW и его JPG) оставить один — самый резкий. Действует везде: слайд-шоу, галерея, карта">
+      <label class="chip" style="padding:1px 7px;font-size:11px"><input type="checkbox" id="hideSim">Скрыть похожие</label>
+      <input type="range" id="simThr" min="4" max="20" value="12" class="grow" title="Похожесть: влево — только почти одинаковые, вправо — и просто похожие">
+      <span id="simVal" class="hint"></span>
+    </div>
+    <details class="more" id="camBox">
+      <summary><span id="camSum">Камеры</span></summary>
+      <div class="row" style="margin:4px 0"><button id="camRefresh" class="sm" title="Прочитать EXIF всех фото всех папок и обновить список (результат кэшируется)">обновить список</button>
+        <button id="camAll" class="sm">все</button><button id="camNone" class="sm">ни одной</button></div>
+      <div class="chips sm" id="camList"></div>
+      <div class="hint" id="camHint">Список появится после «Найти фото с геометками» или «обновить список».</div>
+    </details>
+    <div class="row" style="margin-top:10px">
+      <button id="start" class="primary grow">▶ Слайд-шоу</button>
+      <button id="galleryBtn" class="grow" title="Плитка миниатюр того же набора">▦ Галерея</button>
+    </div>
+  </section>
+
+  <section class="card" id="viewCard">
+    <div class="card-h">Показ</div>
+    <div class="optHome"><div id="viewOpts" class="pOpts"><div class="sp-sub">Показ</div>
       <div class="orow"><span>На экране</span>
         <div class="chips sm">
           <label class="chip" title="Внизу: путь, дата съёмки, номер в показе, в наборе и в папке (I)"><input type="checkbox" id="caption" checked>Подпись</label>
@@ -562,10 +566,6 @@
           </div>
         </div></div>
     </div></div>
-    <div class="row" style="margin-top:10px">
-      <button id="start" class="primary grow">▶ Слайд-шоу</button>
-      <button id="galleryBtn" class="grow" title="Плитка миниатюр того же набора">▦ Галерея</button>
-    </div>
     <details class="more">
       <summary>Клавиши в просмотре</summary>
       <div class="keys">
@@ -577,51 +577,40 @@
     </details>
   </section>
 
-  <section class="card" id="filterCard">
-    <div class="card-h">Фильтр <span class="grow"></span><span id="fltState" class="hint"></span>
-      <button id="fltReset" class="sm" hidden title="Показывать всё">сбросить</button></div>
-    <div class="chips sm" id="fmtChips">
-      <label class="chip" title="Фотографии (все форматы ниже)"><input type="checkbox" data-fmt="photo" checked><b>Фото</b></label>
-      <label class="chip" title="Видео с телефона: MP4, MOV, 3GP, WebM, MKV. По умолчанию выключено"><input type="checkbox" data-fmt="video"><b>Видео</b></label>
-      <span style="width:6px"></span>
-      <label class="chip" title=".jpg, .jpeg"><input type="checkbox" data-fmt="jpg" checked>JPG</label>
-      <label class="chip" title="CR2, CR3, NEF, ARW, DNG, RAF, ORF, RW2…"><input type="checkbox" data-fmt="raw" checked>RAW</label>
-      <label class="chip" title=".heic, .heif (iPhone)"><input type="checkbox" data-fmt="heic" checked>HEIC</label>
-      <label class="chip" title="PNG, WebP, GIF, TIFF, BMP, AVIF"><input type="checkbox" data-fmt="other" checked>другие</label>
-    </div>
-    <div class="row" style="gap:6px;margin-top:6px;flex-wrap:nowrap" title="Из каждой серии похожих кадров (бёрст, дубли, RAW и его JPG) оставить один — самый резкий. Действует везде: слайд-шоу, галерея, карта">
-      <label class="chip" style="padding:1px 7px;font-size:11px"><input type="checkbox" id="hideSim">Скрыть похожие</label>
-      <input type="range" id="simThr" min="4" max="20" value="12" class="grow" title="Похожесть: влево — только почти одинаковые, вправо — и просто похожие">
-      <span id="simVal" class="hint"></span>
-    </div>
-    <details class="more" id="camBox">
-      <summary><span id="camSum">Камеры</span></summary>
-      <div class="row" style="margin:4px 0"><button id="camRefresh" class="sm" title="Прочитать EXIF всех фото всех папок и обновить список (результат кэшируется)">обновить список</button>
-        <button id="camAll" class="sm">все</button><button id="camNone" class="sm">ни одной</button></div>
-      <div class="chips sm" id="camList"></div>
-      <div class="hint" id="camHint">Список появится после «Найти фото с геометками» или «обновить список».</div>
-    </details>
-  </section>
-
-  <section class="card" id="favCard">
-    <div class="card-h">★ Избранное <span id="favCount" class="hint" style="text-transform:none">0</span><span class="grow"></span>
-      </div>
-    <div class="row" style="gap:6px">
-      <button id="favGal" class="primary sm grow" title="Отдельная галерея только из избранного">▦ Галерея избранного</button>
-      <button id="favShow" class="sm grow" title="Слайд-шоу по избранному">▶ Слайд-шоу</button>
-    </div>
-    <div class="orow" title="Галерея, слайд-шоу, экспорт и копирование — только фото с такой оценкой и выше"><span>Оценка</span>
-      <div class="seg" id="favMinSeg"><label><input type="radio" name="favMin" value="0" checked>все</label><label><input type="radio" name="favMin" value="1">1★+</label><label><input type="radio" name="favMin" value="2">2★+</label><label><input type="radio" name="favMin" value="3">3★+</label><label><input type="radio" name="favMin" value="4">4★+</label><label><input type="radio" name="favMin" value="5">5★</label></div></div>
-    <div class="hint" id="favRates" style="margin-top:4px"></div>
-    <button id="rateMode" class="sm" style="margin-top:6px;width:100%" title="Фото текущего набора по одному: крупные звёзды 1–5 внизу, после оценки — следующее (удобно с телефона)">☆ Режим оценки</button>
-    <div class="hint">Отметить фото: <kbd>L</kbd> или ☆ в просмотре, звезда на плитке галереи и в карточке на карте. Оценка: <kbd>1</kbd>–<kbd>5</kbd> в просмотре (<kbd>R</kbd> — звёзды на экране).</div>
-    <div class="row" style="margin-top:6px;gap:6px">
-      <button id="favExport" class="sm" title="Сохранить список в CSV (путь; имя; дата; широта; долгота)">⤓ Экспорт</button>
-      <button id="favImport" class="sm" title="Загрузить список из CSV/TXT (по пути или имени файла)">⤒ Импорт</button>
-      <button id="favCopy" class="sm" title="Скопировать файлы избранного в выбранную папку (Chrome/Edge)">📁 Копировать в папку</button>
-      <button id="favClear" class="sm" title="Снять все отметки">очистить</button>
-      <input id="favFile" type="file" accept=".csv,.txt,text/csv,text/plain" hidden>
-    </div>
+  <section class="card" id="playCard">
+    <div class="card-h">Слайд-шоу</div>
+    <div class="optHome"><div id="slideOpts" class="pOpts"><div class="sp-sub">Слайд-шоу</div>
+      <div class="orow"><span>Порядок</span>
+        <div class="seg">
+          <label title="По именам папок и файлов"><input type="radio" name="mode" value="order" checked>Подряд</label>
+          <label title="Полностью случайно, без повторов"><input type="radio" name="mode" value="random">Случайно</label>
+          <label title="По порядку со случайным шагом, в среднем N (например 1, 10, 15, 23…); дойдя до конца — новый проход по ещё не показанным">
+            <input type="radio" name="mode" value="nth">Шаг</label>
+          <label title="Умный: прореживание по частоте съёмки — редкие фото показываются все, а при частой съёмке — каждое T-е (настройки ниже). Идёт по времени">
+            <input type="radio" name="mode" value="smart">Умный</label>
+          <label class="nlab" title="Средний шаг N для режимов «Шаг» и «Умный»">N<input type="number" id="nth" min="1" max="1000" value="5" class="inl"></label>
+        </div></div>
+      <details class="smartcfg">
+        <summary>Настройка умного режима</summary>
+        <table class="smgrid" title="Частота — сколько фото снято в окне вокруг каждого фото">
+          <tr><td>Окно</td><td colspan="3"><input type="number" id="smW" min="1" max="1440" value="10" class="inl"> мин</td></tr>
+          <tr><th></th><th>фото за окно</th><th>показывать</th></tr>
+          <tr><td>Редкие</td><td>≤ <input type="number" id="smP1" min="1" max="9999" value="1" class="inl"></td><td>каждое <input type="number" id="smT1" min="1" max="999" value="1" class="inl"></td></tr>
+          <tr><td>Обычные</td><td>≤ <input type="number" id="smP2" min="1" max="9999" value="15" class="inl"></td><td>каждое <input type="number" id="smT2" min="1" max="999" value="3" class="inl"></td></tr>
+          <tr><td>Частые</td><td>&gt; <b id="smP2b">15</b></td><td>каждое <input type="number" id="smT3" min="1" max="999" value="7" class="inl"></td></tr>
+          <tr title="0 — строго каждое T-е фото; 1 — шаг каждый раз случайный, от 1 до 2·T (нормальное распределение вокруг T); между — разброс меньше. В среднем шаг всегда T">
+            <td>Случ. шаг</td><td colspan="2"><input type="range" id="smR" min="0" max="1" step="0.1" value="0.5" style="width:110px;vertical-align:middle"> <b id="smRv">0.5</b></td></tr>
+        </table>
+        <div class="hint">«Фото за окно» — сколько снято в интервале ±½ окна вокруг фото. «Каждое 1» — показывать все. «Случайный шаг»: 0 — строго каждое T-е, 1 — шаг случайный от 1 до 2·T.</div>
+      </details>
+      <div class="orow"><span>Смена</span>
+        <div class="chips sm">
+          <label class="chip" title="Автоматическая смена кадров по таймеру. Выключите — листать вручную (↑/↓, клик, колесо)"><input type="checkbox" id="auto" checked>Авто</label>
+          <label class="chip" title="Интервал смены кадров, секунд">⏱<input type="number" id="interval" min="1" max="3600" step="0.5" value="5" class="inl">с</label>
+          <label class="chip" title="Плавная смена кадров"><input type="checkbox" id="fade" checked>Плавно</label>
+          <label class="chip" title="После последнего — снова с начала"><input type="checkbox" id="loop" checked>По кругу</label>
+        </div></div>
+    </div></div>
   </section>
 
   <section class="card" id="mapCard">
@@ -653,6 +642,27 @@
       <div class="hint">Учитываются отмеченные папки. Результаты чтения EXIF кэшируются — повторный поиск быстрый.</div>
       <button id="clearCache" class="sm" style="margin-top:6px">Очистить кэш метаданных</button>
     </details>
+  </section>
+
+  <section class="card" id="favCard">
+    <div class="card-h">★ Избранное <span id="favCount" class="hint" style="text-transform:none">0</span><span class="grow"></span>
+      </div>
+    <div class="row" style="gap:6px">
+      <button id="favGal" class="primary sm grow" title="Отдельная галерея только из избранного">▦ Галерея избранного</button>
+      <button id="favShow" class="sm grow" title="Слайд-шоу по избранному">▶ Слайд-шоу</button>
+    </div>
+    <div class="orow" title="Галерея, слайд-шоу, экспорт и копирование — только фото с такой оценкой и выше"><span>Оценка</span>
+      <div class="seg" id="favMinSeg"><label><input type="radio" name="favMin" value="0" checked>все</label><label><input type="radio" name="favMin" value="1">1★+</label><label><input type="radio" name="favMin" value="2">2★+</label><label><input type="radio" name="favMin" value="3">3★+</label><label><input type="radio" name="favMin" value="4">4★+</label><label><input type="radio" name="favMin" value="5">5★</label></div></div>
+    <div class="hint" id="favRates" style="margin-top:4px"></div>
+    <button id="rateMode" class="sm" style="margin-top:6px;width:100%" title="Фото текущего набора по одному: крупные звёзды 1–5 внизу, после оценки — следующее (удобно с телефона)">☆ Режим оценки</button>
+    <div class="hint">Отметить фото: <kbd>L</kbd> или ☆ в просмотре, звезда на плитке галереи и в карточке на карте. Оценка: <kbd>1</kbd>–<kbd>5</kbd> в просмотре (<kbd>R</kbd> — звёзды на экране).</div>
+    <div class="row" style="margin-top:6px;gap:6px">
+      <button id="favExport" class="sm" title="Сохранить список в CSV (путь; имя; дата; широта; долгота)">⤓ Экспорт</button>
+      <button id="favImport" class="sm" title="Загрузить список из CSV/TXT (по пути или имени файла)">⤒ Импорт</button>
+      <button id="favCopy" class="sm" title="Скопировать файлы избранного в выбранную папку (Chrome/Edge)">📁 Копировать в папку</button>
+      <button id="favClear" class="sm" title="Снять все отметки">очистить</button>
+      <input id="favFile" type="file" accept=".csv,.txt,text/csv,text/plain" hidden>
+    </div>
   </section>
 
   <div id="foot"><progress id="prog" hidden></progress>
@@ -3052,11 +3062,12 @@ const Show = (() => {
     timer = setTimeout(() => { if (my === token) step(1); }, intervalMs);
   }
   /* ---------- настройки прямо из просмотра (S / ⚙) ---------- */
-  const panel = $('showPanel'), opts = $('playOpts'), home = $('playOptsHome');
+  // в панель переносятся блоки из карточек «Выборка», «Слайд-шоу», «Показ» (те же элементы — настройки общие)
+  const panel = $('showPanel'), blocks = ['selOpts', 'slideOpts', 'viewOpts'].map(id => ({ el: $(id), home: $(id).parentNode }));
   function togglePanel(force) {
     const on = force == null ? panel.hidden : force;
     panel.hidden = !on;
-    if (on) panel.appendChild(opts); else home.appendChild(opts);
+    blocks.forEach(b => on ? panel.appendChild(b.el) : b.home.appendChild(b.el));
   }
   panel.addEventListener('click', e => e.stopPropagation());
   panel.addEventListener('wheel', e => e.stopPropagation(), { passive: true });
@@ -3371,19 +3382,11 @@ const MapView = (() => {
   }, 'top-right');
   map.on('error', (e) => console.warn('Карта:', e.error && e.error.message || e));
 
-  // Галерея по области: ▭ — нарисовать рамку, ▦ — всё, что видно на карте
-  let selMode = false, selBtn = null;
+  // ▦ — галерея из всего, что видно на карте (единственная кнопка поверх карты; остальное — в настройках «Карта»)
   map.addControl({
     onAdd() {
       const d = document.createElement('div'); d.className = 'maplibregl-ctrl maplibregl-ctrl-group selctl';
-      d.innerHTML = '<button type="button" data-a="sel" title="Выделить область рамкой и открыть галерею (Esc — отмена)">▭</button>' +
-                    '<button type="button" data-a="vis" title="Галерея: все фото в видимой части карты">▦</button>' +
-                    '<button type="button" data-a="big" title="Миниатюры крупнее (до перезагрузки; постоянный размер — в настройках «Карта»)">⊕</button>' +
-                    '<button type="button" data-a="small" title="Миниатюры мельче (до перезагрузки)">⊖</button>';
-      d.querySelector('[data-a=big]').onclick = () => setLook(density, Math.min(200, size + 12));
-      d.querySelector('[data-a=small]').onclick = () => setLook(density, Math.max(20, size - 12));
-      selBtn = d.querySelector('[data-a=sel]');
-      selBtn.onclick = () => setSelMode(!selMode);
+      d.innerHTML = '<button type="button" data-a="vis" title="Галерея: все фото в видимой части карты">▦</button>';
       d.querySelector('[data-a=vis]').onclick = () => {
         const all = visibleEntries();
         if (!all.length) { notice(points.length ? 'В видимой части карты нет фото.' : 'Сначала постройте карту: «Найти фото с геометками».'); return; }
@@ -3392,41 +3395,6 @@ const MapView = (() => {
       return d;
     }, onRemove() {},
   }, 'top-right');
-  function setSelMode(on) {
-    selMode = on; selBtn && selBtn.classList.toggle('on', on);
-    map.getCanvas().style.cursor = on ? 'crosshair' : '';
-    map.getCanvasContainer().style.touchAction = on ? 'none' : '';     // палец рисует рамку, а не двигает страницу
-    on ? map.dragPan.disable() : map.dragPan.enable();
-    if (on) { map.touchZoomRotate.disable(); status('Проведите пальцем или мышью — рамка области (Esc или ▭ — отмена)'); }
-    else { map.touchZoomRotate.enable(); map.getCanvasContainer().querySelectorAll('.selbox').forEach(b => b.remove()); }   // никаких «забытых» рамок
-  }
-  (() => {
-    const cont = map.getCanvasContainer(); let p0 = null, box = null;
-    const pos = (e) => { const r = cont.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
-    cont.addEventListener('pointerdown', (e) => {
-      if (!selMode || e.button !== 0 || !e.isPrimary) return;
-      if (box) box.remove();
-      p0 = pos(e); box = document.createElement('div'); box.className = 'selbox'; cont.appendChild(box);
-      cont.setPointerCapture(e.pointerId); e.preventDefault();
-    });
-    cont.addEventListener('pointermove', (e) => {
-      if (!box) return; const p = pos(e);
-      Object.assign(box.style, { left: Math.min(p.x, p0.x) + 'px', top: Math.min(p.y, p0.y) + 'px',
-        width: Math.abs(p.x - p0.x) + 'px', height: Math.abs(p.y - p0.y) + 'px' });
-    });
-    cont.addEventListener('pointerup', (e) => {
-      if (!box) return; const p = pos(e); box.remove(); box = null; setSelMode(false);
-      if (Math.abs(p.x - p0.x) < 6 || Math.abs(p.y - p0.y) < 6) return;      // случайный щелчок
-      const a = map.unproject([Math.min(p.x, p0.x), Math.max(p.y, p0.y)]), b = map.unproject([Math.max(p.x, p0.x), Math.min(p.y, p0.y)]);
-      const bounds = new maplibregl.LngLatBounds(a, b);
-      const sel = points.filter(q => bounds.contains([q.lon, q.lat])).map(q => q.entry);
-      if (!sel.length) { notice('В выделенной области нет фото.'); return; }
-      Gallery.open(sel, 'Область на карте');
-    });
-    // касание прервано (второй палец, системный жест) — рамку убираем, режим выключаем
-    cont.addEventListener('pointercancel', () => { if (box) { box.remove(); box = null; } if (selMode) setSelMode(false); });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && selMode) { if (box) { box.remove(); box = null; } setSelMode(false); } });
-  })();
 
   // Плотность: 1…10 → радиус объединения в группу от 3 до 0,3 размера миниатюры.
   // На максимуме миниатюры могут частично перекрываться — зато отдельных фото больше.
@@ -3621,7 +3589,7 @@ function saveSettings() {
   $('caption').checked = s.caption !== false; $('fade').checked = s.fade !== false; $('loop').checked = s.loop !== false;
 })();
 document.querySelectorAll('aside input, aside select').forEach(i => i.addEventListener('change', saveSettings));
-$('playOpts').addEventListener('change', () => Show.applySettings());
+['selOpts', 'slideOpts', 'viewOpts'].forEach(id => $(id).addEventListener('change', () => Show.applySettings()));
 const smP2echo = () => { $('smP2b').textContent = smartCfg().P2; };
 $('smP2').addEventListener('input', smP2echo); smP2echo();
 const smRecho = () => { $('smRv').textContent = (+$('smR').value).toFixed(1); };
