@@ -417,7 +417,9 @@
     #show.view #tools .showonly, #show:not(.view) #tools .viewonly, #show:not(.has-twin) #tools .twinonly { display: none; }
     #tools .viewonly { background: transparent; font-weight: 400; }
     #show #tools .viewonly { color: #8fb3ff; }
-    #show #tools #rateBtn { font-size: 15px; padding-top: 7px; }
+    #show #tools #rateBtn { font-size: 15px; line-height: 25px; }
+    #show #tools #rateBtn::after { line-height: 1.1; }
+    #show #tools #favBtn { font-size: 24px; line-height: 1.05; }
     #show #tools #closeBtn { position: fixed; top: 12px; left: 12px; flex: none; width: 44px; height: 44px; padding: 0; justify-content: center;
              border-radius: 50%; background: rgba(0,0,0,.5); font-size: 20px; }
     #show #tools #closeBtn::after { content: none; }
@@ -464,12 +466,15 @@
   <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 2M9.5 2.5h5"/></symbol>
   <symbol id="i-playpause" viewBox="0 0 24 24"><path d="M4 6v12l7.5-6z" fill="currentColor"/><path d="M15.5 6.5v11M20 6.5v11"/></symbol>
   <symbol id="i-unlock" viewBox="0 0 24 24"><rect x="4.5" y="11" width="15" height="9.5" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 7.6-1.8"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.8v14.4a.8.8 0 0 0 1.2.7l11.3-7.2a.8.8 0 0 0 0-1.4L8.2 4.1a.8.8 0 0 0-1.2.7z" fill="currentColor"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.2 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/></symbol>
   <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18.5h2"/></symbol>
 </svg>
 <aside>
   <header class="top">
     <h1>letsseetheworld <span style="font-weight:500">PhotoViewer</span></h1>
-    <span id="ver" class="hint" title="Версия страницы. Если после обновления на GitHub она старая — Ctrl+F5">v2026-12-07.8</span>
+    <span id="ver" class="hint" title="Версия страницы. Если после обновления на GitHub она старая — Ctrl+F5">v2026-12-07.9</span>
   </header>
 
   <div id="paneHead"><b id="paneTitle"></b><span class="grow"></span><button id="paneDone" class="primary">✓ Готово</button></div>
@@ -687,9 +692,9 @@
 <main><div id="map"></div>
   <div id="appBar">
     <button id="abDirs" title="Выбор папок"><i><svg class="ic"><use href="#i-folder"/></svg></i><span>Папки<span id="abDirN"></span></span></button>
-    <button id="abStart" class="primary"><i>▶</i><span><span class="lg">Слайд-шоу</span><span class="sh">Показ</span></span></button>
-    <button id="abGal"><i>▦</i><span>Галерея</span></button>
-    <button id="abFav" title="Галерея избранного"><i>★</i><span class="nar"><span class="lg">Избранное</span><span class="sh">Избр.</span></span></button>
+    <button id="abStart" class="primary"><i><svg class="ic"><use href="#i-play"/></svg></i><span><span class="lg">Слайд-шоу</span><span class="sh">Показ</span></span></button>
+    <button id="abGal"><i><svg class="ic"><use href="#i-grid"/></svg></i><span>Галерея</span></button>
+    <button id="abFav" title="Галерея избранного"><i><svg class="ic"><use href="#i-star"/></svg></i><span class="nar"><span class="lg">Избранное</span><span class="sh">Избр.</span></span></button>
     <button id="abScan" title="Найти фото с геометками и показать на карте"><i><svg class="ic"><use href="#i-map"/></svg></i><span>Найти<span class="wid"> фото</span></span></button>
     <button id="abSet"><i><svg class="ic"><use href="#i-opts"/></svg></i><span><span class="lg">Настройки</span><span class="sh">Опции</span></span></button>
   </div>
@@ -729,7 +734,7 @@
   <div id="twinBox" hidden><img alt="" referrerpolicy="no-referrer"><div class="tb-l"></div></div>
   <div id="place"></div><div id="cap"></div><div id="osd"></div><div id="bar"></div>
   <div id="showPanel" hidden><div class="sp-h"><b>Настройки показа</b><span class="grow"></span><button data-a="opts" title="Закрыть (S)">✕</button></div></div>
-  <div id="tools"><button data-a="mini" data-l="Мини-карта" title="Мини-карта (G)"><svg class="ic"><use href="#i-pin"/></svg><span class="tl"> Мини-карта</span></button><button data-a="map" data-l="Карта" title="Прервать и перейти к карте (M)"><svg class="ic"><use href="#i-map"/></svg><span class="tl"> К карте</span></button><button data-a="play" class="viewonly" data-l="Показ" title="Слайд-шоу с этого фото (Пробел)">▶<span class="tl"> Слайд-шоу отсюда</span></button><button data-a="pause" data-l="Пауза" class="showonly" title="Пауза (Пробел)"><svg class="ic"><use href="#i-playpause"/></svg></button><button data-a="opts" data-l="Опции" title="Настройки показа (S)"><svg class="ic"><use href="#i-opts"/></svg></button><button data-a="fav" data-l="Избранное" id="favBtn" title="Избранное (L): ☆ — нет, ★ — в избранном, ★N — оценка N звёзд">☆</button><button data-a="rate" data-l="Оценка" id="rateBtn" title="Режим оценки: показать/скрыть звёзды 1–5 на экране (R); клавиши 1–5 работают всегда">1–5★</button><button data-a="twinPeek" data-l="Пара" class="twinonly" id="twinPeekBtn" title="Связанный файл с тем же именем — в уголке (J); щелчок по нему — перейти">⇄<span class="tl"> JPG</span></button><button data-a="close" id="closeBtn" title="Выход (Esc)">✕</button></div>
+  <div id="tools"><button data-a="mini" data-l="Мини-карта" title="Мини-карта (G)"><svg class="ic"><use href="#i-pin"/></svg><span class="tl"> Мини-карта</span></button><button data-a="map" data-l="Карта" title="Прервать и перейти к карте (M)"><svg class="ic"><use href="#i-map"/></svg><span class="tl"> К карте</span></button><button data-a="play" class="viewonly" data-l="Показ" title="Слайд-шоу с этого фото (Пробел)"><svg class="ic"><use href="#i-play"/></svg><span class="tl"> Слайд-шоу отсюда</span></button><button data-a="pause" data-l="Пауза" class="showonly" title="Пауза (Пробел)"><svg class="ic"><use href="#i-playpause"/></svg></button><button data-a="opts" data-l="Опции" title="Настройки показа (S)"><svg class="ic"><use href="#i-opts"/></svg></button><button data-a="fav" data-l="Избранное" id="favBtn" title="Избранное (L): ☆ — нет, ★ — в избранном, ★N — оценка N звёзд">☆</button><button data-a="rate" data-l="Оценка" id="rateBtn" title="Режим оценки: показать/скрыть звёзды 1–5 на экране (R); клавиши 1–5 работают всегда">1–5★</button><button data-a="twinPeek" data-l="Пара" class="twinonly" id="twinPeekBtn" title="Связанный файл с тем же именем — в уголке (J); щелчок по нему — перейти">⇄<span class="tl"> JPG</span></button><button data-a="close" id="closeBtn" title="Выход (Esc)">✕</button></div>
   <div id="mini"><div id="miniMap"></div>
     <div id="miniBar"><span id="miniInfo"></span><button data-a="map" title="Прервать показ и открыть большую карту на этом фото"><svg class="ic"><use href="#i-map"/></svg> Перейти к карте</button><button data-a="mini" title="Скрыть (G)">✕</button></div></div>
 </div>
@@ -3405,7 +3410,7 @@ const MapView = (() => {
   map.addControl({
     onAdd() {
       const d = document.createElement('div'); d.className = 'maplibregl-ctrl maplibregl-ctrl-group selctl';
-      d.innerHTML = '<button type="button" data-a="vis" title="Галерея: все фото в видимой части карты">▦</button>';
+      d.innerHTML = '<button type="button" data-a="vis" title="Галерея: все фото в видимой части карты"><svg class="ic"><use href="#i-grid"/></svg></button>';
       d.querySelector('[data-a=vis]').onclick = () => {
         const all = visibleEntries();
         if (!all.length) { notice(points.length ? 'В видимой части карты нет фото.' : 'Сначала постройте карту: «Найти фото с геометками».'); return; }
