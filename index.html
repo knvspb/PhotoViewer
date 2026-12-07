@@ -469,7 +469,7 @@
 <aside>
   <header class="top">
     <h1>letsseetheworld <span style="font-weight:500">PhotoViewer</span></h1>
-    <span id="ver" class="hint" title="Версия страницы. Если после обновления на GitHub она старая — Ctrl+F5">v2026-12-07.7</span>
+    <span id="ver" class="hint" title="Версия страницы. Если после обновления на GitHub она старая — Ctrl+F5">v2026-12-07.8</span>
   </header>
 
   <div id="paneHead"><b id="paneTitle"></b><span class="grow"></span><button id="paneDone" class="primary">✓ Готово</button></div>
@@ -774,6 +774,9 @@ const rangeFile = (url, size, name) => ({ name, size, slice: (a, b) => ({ arrayB
 // ТВ-режим: управление пультом (в приложении без сенсорного экрана или по ?tv в адресе)
 // секреты сборки APK (lib/app-config.js создаётся только при сборке приложения)
 if (NATIVE) document.write('<script src="lib/app-config.js"><\/script>');
+// номер сборки APK — рядом с версией страницы (отдельно: #ver сравнивается при проверке обновлений)
+window.addEventListener('load', () => { const b = (window.APP_CONFIG || {}).build, v = document.getElementById('ver');
+  if (b && v) v.insertAdjacentHTML('afterend', ` <span class="hint">· сборка ${+b}</span>`); });
 const TV = /[?&]tv\b/.test(location.search) || (NATIVE && navigator.maxTouchPoints === 0);
 const APP = NATIVE || /[?&]app\b/.test(location.search);   // компактный экран приложения (в браузере — по ?app)
 if (APP) document.body.classList.add('app');

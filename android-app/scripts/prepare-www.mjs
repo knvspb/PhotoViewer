@@ -10,6 +10,6 @@ rmSync(www, { recursive: true, force: true });
 mkdirSync(www, { recursive: true });
 cpSync(join(root, '..', 'index.html'), join(www, 'index.html'));
 cpSync(join(root, '..', 'lib'), join(www, 'lib'), { recursive: true });
-const cfg = { yaSecret: process.env.YANDEX_CLIENT_SECRET || '' };
+const cfg = { yaSecret: process.env.YANDEX_CLIENT_SECRET || '', build: process.env.GITHUB_RUN_NUMBER || '' };   // номер сборки — виден в «Настройках»
 writeFileSync(join(www, 'lib', 'app-config.js'), 'window.APP_CONFIG = ' + JSON.stringify(cfg) + ';\n');
 console.log('www/ готов' + (cfg.yaSecret ? ' (секрет Яндекса добавлен)' : ' (без секрета Яндекса — вход по коду будет недоступен)'));

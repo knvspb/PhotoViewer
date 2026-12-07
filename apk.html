@@ -1,7 +1,23 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache">
 <title>PhotoViewer для Android</title>
-<meta http-equiv="refresh" content="0; url=https://github.com/knvspb/PhotoViewer/releases/download/android-latest/letsseetheworld-photoviewer.apk">
-<style>body{font:18px/1.5 system-ui,sans-serif;margin:40px;background:#16346e;color:#fff}a{color:#ffd54a}</style></head>
+<style>body{font:18px/1.5 system-ui,sans-serif;margin:0;padding:32px 20px;background:#16346e;color:#fff}a{color:#ffd54a}
+.b{display:inline-block;margin:14px 0;padding:14px 22px;border-radius:12px;background:#ffd54a;color:#16346e;font-weight:700;text-decoration:none}
+#i{opacity:.85;font-size:16px}</style></head>
 <body><h1>letsseetheworld PhotoViewer — Android / Android TV</h1>
-<p>Скачивание начнётся автоматически. Если нет — <a href="https://github.com/knvspb/PhotoViewer/releases/download/android-latest/letsseetheworld-photoviewer.apk">скачать APK</a>.</p></body></html>
+<p id="i">Узнаю номер последней сборки…</p>
+<a id="dl" class="b" href="https://github.com/knvspb/PhotoViewer/releases/download/android-latest/letsseetheworld-photoviewer.apk">⤓ Скачать APK</a>
+<p style="font-size:15px;opacity:.8">После скачивания откройте файл и разрешите установку из неизвестных источников. Номер сборки в приложении — «Настройки» внизу (versionCode совпадает с номером сборки).</p>
+<script>
+// номер сборки — из описания релиза (API GitHub разрешает запросы со страниц); ссылка с id файла —
+// чтобы браузер или прокси не отдали ранее скачанный APK из кэша
+fetch('https://api.github.com/repos/knvspb/PhotoViewer/releases/tags/android-latest', { cache: 'no-store' })
+  .then(r => r.json()).then(r => {
+    const a = (r.assets || []).find(x => x.name === 'letsseetheworld-photoviewer.apk');
+    const m = /Сборка (\d+) из (\w+)/.exec(r.body || '');
+    document.getElementById('i').textContent = (m ? `Сборка ${m[1]} (коммит ${m[2]})` : 'Последняя сборка') +
+      (a ? ` · ${new Date(a.updated_at).toLocaleString('ru-RU')} · ${(a.size / 1048576).toFixed(1)} МБ` : '');
+    if (a) { const u = a.browser_download_url + '?v=' + a.id; document.getElementById('dl').href = u; location.href = u; }
+  }).catch(() => { document.getElementById('i').textContent = 'Номер сборки узнать не удалось — ссылка ниже всё равно ведёт на последнюю.'; });
+</script></body></html>

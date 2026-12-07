@@ -49,6 +49,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # публикуем, только если это сборка текущей вершины main: запоздавший запуск (бывает при сбоях
+          # очереди GitHub) не должен перезаписать релиз более старой версией
+          head=$(gh api repos/${GITHUB_REPOSITORY}/commits/main -q .sha)
+          if [ "$head" != "$GITHUB_SHA" ]; then echo "::warning::${GITHUB_SHA::7} уже не вершина main (${head::7}) — в релиз не публикую"; exit 0; fi
           gh release view android-latest >/dev/null 2>&1 || gh release create android-latest --prerelease \
             --title "Android / Android TV — последняя сборка" \
             --notes "Собирается автоматически из ветки main. Установка: скачайте letsseetheworld-photoviewer.apk и откройте на устройстве (разрешите установку из неизвестных источников)."
