@@ -50,7 +50,7 @@
   .chip:hover { background: var(--hover); }
   .chip:has(input[type=checkbox]) { color: var(--muted); }
   .chip:has(input[type=checkbox]:checked) { color: var(--text); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
-  .chip:has(input[type=checkbox]:checked)::before { content: '✓'; color: var(--accent); font-weight: 700; }
+  .chip:has(input[type=checkbox]:checked)::before { content: '✓\FE0E'; color: var(--accent); font-weight: 700; }
   .chip.wide { margin-top: 6px; white-space: normal; border-radius: 8px; }
   .kv { display: grid; grid-template-columns: 80px 1fr auto; align-items: center; gap: 8px; margin-top: 8px; font-size: 13px; }
   .kv input[type=range] { width: 100%; }
@@ -212,7 +212,7 @@
   .ss-h button { background: transparent; color: #eee; border-color: #555; }
   .ss-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
   .ss-t { position: relative; flex: 0 0 auto; width: 104px; height: 78px; padding: 0; border: 3px solid transparent; border-radius: 7px; overflow: hidden; background: #222; }
-  #simStrip img { position: static; inset: auto; opacity: 1; transition: none; transform: none; display: block; width: 100%; height: 100%; object-fit: cover; }
+  #show #simStrip img { position: static; inset: auto; opacity: 1; transition: none; transform: none; display: block; width: 100%; height: 100%; object-fit: cover; }
   .ss-t.cur { border-color: #fff; }
   .ss-t .ok { position: absolute; top: 2px; right: 4px; color: #4ade80; font-weight: 800; font-size: 16px; text-shadow: 0 1px 3px #000; }
   .ss-t .n { position: absolute; left: 4px; bottom: 2px; color: #fff; font-size: 11px; text-shadow: 0 1px 3px #000; }
@@ -222,6 +222,10 @@
   #rateBar.on { display: flex; }
   #rateBar button { background: transparent; border: 0; color: rgba(255,255,255,.4); font-size: 34px; line-height: 1; padding: 4px 5px; min-width: 48px; min-height: 52px; }
   #rateBar button.lit { color: #ffd54a; }
+  #rateBar .ic { width: 1em; height: 1em; stroke-width: 1.4; }
+  .ss-t .ok .ic { width: 18px; height: 18px; stroke-width: 2.6; filter: drop-shadow(0 1px 2px #000); }
+  #simBadge .ic { vertical-align: -.25em; }
+  .rn { font-size: .8em; font-weight: 700; margin-left: 1px; }
   #rateBar .rx { font-size: 22px; color: rgba(255,255,255,.75); min-width: 44px; }
   #show.rating #tools { opacity: 1; }
   #tools #favBtn.on, #tools #rateBtn.on { color: #ffd54a; }
@@ -419,7 +423,7 @@
     #show #tools .viewonly { color: #8fb3ff; }
     #show #tools #rateBtn { font-size: 15px; line-height: 25px; }
     #show #tools #rateBtn::after { line-height: 1.1; }
-    #show #tools #favBtn { font-size: 24px; line-height: 1.05; }
+    #show #tools #favBtn .rn { font-size: 13px; }
     #show #tools #closeBtn { position: fixed; top: 12px; left: 12px; flex: none; width: 44px; height: 44px; padding: 0; justify-content: center;
              border-radius: 50%; background: rgba(0,0,0,.5); font-size: 20px; }
     #show #tools #closeBtn::after { content: none; }
@@ -470,14 +474,38 @@
   <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></symbol>
   <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.2 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/></symbol>
   <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18.5h2"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m4.5 12.5 5 5 10-11"/></symbol>
+  <symbol id="i-starf" viewBox="0 0 24 24"><path d="m12 3.2 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z" fill="currentColor"/></symbol>
+  <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
+  <symbol id="i-chev-d" viewBox="0 0 24 24"><path d="m6 9.5 6 6 6-6"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+  <symbol id="i-zout" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8 12h8"/></symbol>
+  <symbol id="i-zin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8 12h8M12 8v8"/></symbol>
+  <symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-ul" viewBox="0 0 24 24"><path d="M12 16V5M7 9.5l5-5 5 5M5 20h14"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><rect x="7.5" y="3.5" width="13" height="10" rx="2"/><path d="M4.5 8v9a2.5 2.5 0 0 0 2.5 2.5h10"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18.5a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.5 1.6A3.8 3.8 0 0 1 17.5 18.5z"/></symbol>
+  <symbol id="i-sq" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/></symbol>
+  <symbol id="i-sqcheck" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12.2 3 3 5-6"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/></symbol>
+  <symbol id="i-fold" viewBox="0 0 24 24"><path d="m7 4 5 5 5-5M7 20l5-5 5 5"/></symbol>
+  <symbol id="i-unfold" viewBox="0 0 24 24"><path d="m7 9 5-5 5 5M7 15l5 5 5-5"/></symbol>
+  <symbol id="i-tl" viewBox="0 0 24 24"><path d="M18 18 6 6M6 15V6h9"/></symbol>
+  <symbol id="i-tr" viewBox="0 0 24 24"><path d="M6 18 18 6M9 6h9v9"/></symbol>
+  <symbol id="i-bl" viewBox="0 0 24 24"><path d="M18 6 6 18M6 9v9h9"/></symbol>
+  <symbol id="i-br" viewBox="0 0 24 24"><path d="M6 6l12 12M18 9v9H9"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17v.2"/></symbol>
 </svg>
 <aside>
   <header class="top">
     <h1>letsseetheworld <span style="font-weight:500">PhotoViewer</span></h1>
-    <span id="ver" class="hint" title="Версия страницы. Если после обновления на GitHub она старая — Ctrl+F5">v2026-12-08.1</span>
+    <span id="ver" class="hint" title="Версия страницы. Если после обновления на GitHub она старая — Ctrl+F5">v2026-12-08.3</span>
   </header>
 
-  <div id="paneHead"><b id="paneTitle"></b><span class="grow"></span><button id="paneDone" class="primary">✓ Готово</button></div>
+  <div id="paneHead"><b id="paneTitle"></b><span class="grow"></span><button id="paneDone" class="primary"><svg class="ic"><use href="#i-check"/></svg> Готово</button></div>
   <section class="card" id="dirCard">
     <div class="card-h">Папки
       <span class="grow"></span>
@@ -489,9 +517,9 @@
     <div id="notice" class="notice" hidden></div>
     <button id="grantAll" class="sm" hidden><svg class="ic"><use href="#i-unlock"/></svg> Восстановить доступ ко всем</button>
     <div class="row" id="dirMarks" style="gap:6px;margin:2px 0 6px" hidden>
-      <button id="dirAll" class="sm" title="Отметить все папки и подпапки">☑ все</button>
-      <button id="dirNone" class="sm" title="Снять отметки со всех папок">☐ ни одной</button>
-      <span class="hint" style="font-size:11px">одну папку: щёлкните по имени → «◉ только эта»</span>
+      <button id="dirAll" class="sm" title="Отметить все папки и подпапки"><svg class="ic"><use href="#i-sqcheck"/></svg> все</button>
+      <button id="dirNone" class="sm" title="Снять отметки со всех папок"><svg class="ic"><use href="#i-sq"/></svg> ни одной</button>
+      <span class="hint" style="font-size:11px">одну папку: щёлкните по имени → «только эта»</span>
     </div>
     <ul id="sources"></ul>
     <div class="hint" id="noSources">Папок пока нет.</div>
@@ -514,7 +542,7 @@
           <label title="Выбранная папка с подпапками (щелчок по имени в дереве)"><input type="radio" name="scope" value="selected">Папка</label>
           <label title="Фото с геометками в видимой части карты"><input type="radio" name="scope" value="map">Карта</label>
           <label title="Все фото всех папок, без учёта флажков"><input type="radio" name="scope" value="all">Все</label>
-          <label title="Только отмеченные звёздочкой (избранное)"><input type="radio" name="scope" value="fav">★</label>
+          <label title="Только отмеченные звёздочкой (избранное)"><input type="radio" name="scope" value="fav"><svg class="ic"><use href="#i-starf"/></svg></label>
         </div></div>
       <div id="selLabel" class="hint sel-l"></div>
       <div class="orow"><span>Сортировка</span>
@@ -524,8 +552,8 @@
             <label title="По дате съёмки из EXIF (фото без даты — в конце)"><input type="radio" name="sortBy" value="date">Дата съёмки</label>
           </div>
           <div class="seg">
-            <label title="По возрастанию"><input type="radio" name="sortDir" value="asc" checked>↑</label>
-            <label title="По убыванию"><input type="radio" name="sortDir" value="desc">↓</label>
+            <label title="По возрастанию"><input type="radio" name="sortDir" value="asc" checked><svg class="ic"><use href="#i-up"/></svg></label>
+            <label title="По убыванию"><input type="radio" name="sortDir" value="desc"><svg class="ic"><use href="#i-down"/></svg></label>
           </div></div></div>
     </div></div>
     <div class="hint" style="margin:8px 0 4px">Фильтр — действует везде: слайд-шоу, галерея, карта</div>
@@ -551,8 +579,8 @@
       <div class="hint" id="camHint">Список появится после «Найти фото с геометками» или «обновить список».</div>
     </details>
     <div class="row" style="margin-top:10px">
-      <button id="start" class="primary grow">▶ Слайд-шоу</button>
-      <button id="galleryBtn" class="grow" title="Плитка миниатюр того же набора">▦ Галерея</button>
+      <button id="start" class="primary grow"><svg class="ic"><use href="#i-play"/></svg> Слайд-шоу</button>
+      <button id="galleryBtn" class="grow" title="Плитка миниатюр того же набора"><svg class="ic"><use href="#i-grid"/></svg> Галерея</button>
     </div>
   </section>
 
@@ -582,8 +610,8 @@
           <label class="chip" title="Номер в исходной папке — крупно в углу кадра"><input type="checkbox" id="bigDir">в папке</label>
           <label class="chip" title="Номер во всём наборе — крупно в углу кадра"><input type="checkbox" id="bigAll">в наборе</label>
           <div class="seg corner" title="В каком углу">
-            <label><input type="radio" name="bigPos" value="tl">↖</label><label><input type="radio" name="bigPos" value="tr" checked>↗</label>
-            <label><input type="radio" name="bigPos" value="bl">↙</label><label><input type="radio" name="bigPos" value="br">↘</label>
+            <label><input type="radio" name="bigPos" value="tl"><svg class="ic"><use href="#i-tl"/></svg></label><label><input type="radio" name="bigPos" value="tr" checked><svg class="ic"><use href="#i-tr"/></svg></label>
+            <label><input type="radio" name="bigPos" value="bl"><svg class="ic"><use href="#i-bl"/></svg></label><label><input type="radio" name="bigPos" value="br"><svg class="ic"><use href="#i-br"/></svg></label>
           </div>
         </div></div>
     </div></div>
@@ -660,30 +688,36 @@
     </div>
     <details class="more">
       <summary>Ещё</summary>
-      <div class="hint">Учитываются отмеченные папки. Результаты чтения EXIF кэшируются — повторный поиск быстрый.</div>
-      <button id="clearCache" class="sm" style="margin-top:6px">Очистить кэш метаданных</button>
+      <div class="hint">Учитываются отмеченные папки. Результаты чтения EXIF сохраняются на устройстве — повторный поиск быстрый. Сбросить их — карточка «Данные» ниже.</div>
     </details>
   </section>
 
   <section class="card" id="favCard">
-    <div class="card-h">★ Избранное <span id="favCount" class="hint" style="text-transform:none">0</span><span class="grow"></span>
+    <div class="card-h"><svg class="ic"><use href="#i-starf"/></svg> Избранное <span id="favCount" class="hint" style="text-transform:none">0</span><span class="grow"></span>
       </div>
     <div class="row" style="gap:6px">
-      <button id="favGal" class="primary sm grow" title="Отдельная галерея только из избранного">▦ Галерея избранного</button>
-      <button id="favShow" class="sm grow" title="Слайд-шоу по избранному">▶ Слайд-шоу</button>
+      <button id="favGal" class="primary sm grow" title="Отдельная галерея только из избранного"><svg class="ic"><use href="#i-grid"/></svg> Галерея избранного</button>
+      <button id="favShow" class="sm grow" title="Слайд-шоу по избранному"><svg class="ic"><use href="#i-play"/></svg> Слайд-шоу</button>
     </div>
     <div class="orow" title="Галерея, слайд-шоу, экспорт и копирование — только фото с такой оценкой и выше"><span>Оценка</span>
       <div class="seg" id="favMinSeg"><label><input type="radio" name="favMin" value="0" checked>все</label><label><input type="radio" name="favMin" value="1">1★+</label><label><input type="radio" name="favMin" value="2">2★+</label><label><input type="radio" name="favMin" value="3">3★+</label><label><input type="radio" name="favMin" value="4">4★+</label><label><input type="radio" name="favMin" value="5">5★</label></div></div>
     <div class="hint" id="favRates" style="margin-top:4px"></div>
-    <button id="rateMode" class="sm" style="margin-top:6px;width:100%" title="Фото текущего набора по одному: крупные звёзды 1–5 внизу, после оценки — следующее (удобно с телефона)">☆ Режим оценки</button>
+    <button id="rateMode" class="sm" style="margin-top:6px;width:100%" title="Фото текущего набора по одному: крупные звёзды 1–5 внизу, после оценки — следующее (удобно с телефона)"><svg class="ic"><use href="#i-star"/></svg> Режим оценки</button>
     <div class="hint">Отметить фото: <kbd>L</kbd> или ☆ в просмотре, звезда на плитке галереи и в карточке на карте. Оценка: <kbd>1</kbd>–<kbd>5</kbd> в просмотре (<kbd>R</kbd> — звёзды на экране).</div>
     <div class="row" style="margin-top:6px;gap:6px">
-      <button id="favExport" class="sm" title="Сохранить список в CSV (путь; имя; дата; широта; долгота)">⤓ Экспорт</button>
-      <button id="favImport" class="sm" title="Загрузить список из CSV/TXT (по пути или имени файла)">⤒ Импорт</button>
+      <button id="favExport" class="sm" title="Сохранить список в CSV (путь; имя; дата; широта; долгота)"><svg class="ic"><use href="#i-dl"/></svg> Экспорт</button>
+      <button id="favImport" class="sm" title="Загрузить список из CSV/TXT (по пути или имени файла)"><svg class="ic"><use href="#i-ul"/></svg> Импорт</button>
       <button id="favCopy" class="sm" title="Скопировать файлы избранного в выбранную папку (Chrome/Edge)"><svg class="ic"><use href="#i-folder"/></svg> Копировать в папку</button>
       <button id="favClear" class="sm" title="Снять все отметки">очистить</button>
       <input id="favFile" type="file" accept=".csv,.txt,text/csv,text/plain" hidden>
     </div>
+  </section>
+
+  <section class="card" id="dataCard">
+    <div class="card-h">Данные</div>
+    <div class="hint">На устройстве сохраняются даты, геометки и камеры из EXIF, отпечатки и резкость для поиска похожих, миниатюры RAW. Они привязаны к пути, размеру и дате файла — сохраняются, какие бы папки ни были отмечены и даже если папку убрать из списка и добавить снова. Пересчитываются только новые или изменённые файлы.</div>
+    <div id="dataStat" class="hint" style="margin-top:4px"></div>
+    <button id="dataReset" class="sm" style="margin-top:8px;width:100%">Сбросить данные…</button>
   </section>
 
   <div id="foot"><progress id="prog" hidden></progress>
@@ -700,9 +734,15 @@
   </div>
 </main>
 
+<div id="dataModal" class="modal" hidden>
+  <div class="mbox">
+    <div class="row"><b class="grow">Сбросить сохранённые данные</b><button id="dataClose" class="sm" title="Закрыть"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div id="dataBody"></div>
+  </div>
+</div>
 <div id="yaModal" class="modal" hidden>
   <div class="mbox">
-    <div class="row"><b class="grow">☁ Яндекс.Диск</b><button id="yaClose" class="sm" title="Закрыть">✕</button></div>
+    <div class="row"><b class="grow"><svg class="ic"><use href="#i-cloud"/></svg> Яндекс.Диск</b><button id="yaClose" class="sm" title="Закрыть"><svg class="ic"><use href="#i-x"/></svg></button></div>
     <div id="yaBody"></div>
   </div>
 </div>
@@ -711,14 +751,14 @@
   <div class="ghead">
     <div class="gtt"><b id="gTitle"></b><span id="gCount" class="hint"></span></div><span class="grow"></span>
     <div class="gchips">
-      <button id="gFavOnly" class="sm" title="Показать в этой галерее только избранное">☆ только избранное</button>
+      <button id="gFavOnly" class="sm" title="Показать в этой галерее только избранное"><svg class="ic"><use href="#i-star"/></svg> только избранное</button>
       <button id="gDates" class="sm" title="Разделить по дням съёмки"><svg class="ic"><use href="#i-cal"/></svg> по датам</button>
-      <button id="gFold" class="sm" hidden title="Свернуть или развернуть все даты">⊟ свернуть все</button>
-      <button id="gRate" class="sm" title="Режим оценки: фото по одному, крупные звёзды 1–5, после оценки — следующее">☆ Оценить</button>
-      <span class="gsz" title="Размер плиток (на телефоне — также щипком двумя пальцами)"><button id="gLess" class="sm" title="Мельче — больше фото в ряду">⊖</button><input type="range" id="gSize" min="60" max="400" value="150"><button id="gMore" class="sm" title="Крупнее — меньше фото в ряду">⊕</button></span>
+      <button id="gFold" class="sm" hidden title="Свернуть или развернуть все даты"><svg class="ic"><use href="#i-fold"/></svg> свернуть все</button>
+      <button id="gRate" class="sm" title="Режим оценки: фото по одному, крупные звёзды 1–5, после оценки — следующее"><svg class="ic"><use href="#i-star"/></svg> Оценить</button>
+      <span class="gsz" title="Размер плиток (на телефоне — также щипком двумя пальцами)"><button id="gLess" class="sm" title="Мельче — больше фото в ряду"><svg class="ic"><use href="#i-zout"/></svg></button><input type="range" id="gSize" min="60" max="400" value="150"><button id="gMore" class="sm" title="Крупнее — меньше фото в ряду"><svg class="ic"><use href="#i-zin"/></svg></button></span>
     </div>
-    <button id="gPlay" class="primary" title="Слайд-шоу по этому набору в выбранном порядке">▶ Слайд-шоу</button>
-    <button id="gClose" title="Закрыть (Esc)">✕</button>
+    <button id="gPlay" class="primary" title="Слайд-шоу по этому набору в выбранном порядке"><svg class="ic"><use href="#i-play"/></svg> Слайд-шоу</button>
+    <button id="gClose" title="Закрыть (Esc)"><svg class="ic"><use href="#i-x"/></svg></button>
   </div>
   <div id="gGrid"><div id="gInner"></div></div>
 </div>
@@ -728,21 +768,23 @@
   <div id="rawBadge"></div><div id="bigCnt"></div><div id="metaBox" hidden></div>
   <button id="simBadge" title="Этот кадр — один из серии похожих. Показать все и выбрать лучший (V)"></button>
   <div id="simStrip" hidden><div class="ss-h"><span id="ssTitle"></span><span class="grow"></span>
-    <button data-s="keep" title="Показывать этот кадр вместо остальных похожих (запоминается на этом устройстве)">✓ Оставить этот</button><button data-s="close" title="Закрыть (V, Esc)">✕</button></div>
+    <button data-s="keep" title="Показывать этот кадр вместо остальных похожих (запоминается на этом устройстве)"><svg class="ic"><use href="#i-check"/></svg> Оставить этот</button><button data-s="close" title="Закрыть (V, Esc)"><svg class="ic"><use href="#i-x"/></svg></button></div>
     <div class="ss-row"></div></div>
-  <div id="rateBar"><button data-r="1" title="1">★</button><button data-r="2" title="2">★</button><button data-r="3" title="3">★</button><button data-r="4" title="4">★</button><button data-r="5" title="5">★</button><button data-r="0" class="rx" title="Снять оценку и убрать из избранного (0)">✕</button></div>
+  <div id="rateBar"><button data-r="1" title="1"><svg class="ic"><use href="#i-starf"/></svg></button><button data-r="2" title="2"><svg class="ic"><use href="#i-starf"/></svg></button><button data-r="3" title="3"><svg class="ic"><use href="#i-starf"/></svg></button><button data-r="4" title="4"><svg class="ic"><use href="#i-starf"/></svg></button><button data-r="5" title="5"><svg class="ic"><use href="#i-starf"/></svg></button><button data-r="0" class="rx" title="Снять оценку и убрать из избранного (0)"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <div id="twinBox" hidden><img alt="" referrerpolicy="no-referrer"><div class="tb-l"></div></div>
   <div id="place"></div><div id="cap"></div><div id="osd"></div><div id="bar"></div>
-  <div id="showPanel" hidden><div class="sp-h"><b>Настройки показа</b><span class="grow"></span><button data-a="opts" title="Закрыть (S)">✕</button></div></div>
-  <div id="tools"><button data-a="mini" data-l="Мини-карта" title="Мини-карта (G)"><svg class="ic"><use href="#i-pin"/></svg><span class="tl"> Мини-карта</span></button><button data-a="map" data-l="Карта" title="Прервать и перейти к карте (M)"><svg class="ic"><use href="#i-map"/></svg><span class="tl"> К карте</span></button><button data-a="play" class="viewonly" data-l="Показ" title="Слайд-шоу с этого фото (Пробел)"><svg class="ic"><use href="#i-play"/></svg><span class="tl"> Слайд-шоу отсюда</span></button><button data-a="pause" data-l="Пауза" class="showonly" title="Пауза (Пробел)"><svg class="ic"><use href="#i-playpause"/></svg></button><button data-a="opts" data-l="Опции" title="Настройки показа (S)"><svg class="ic"><use href="#i-opts"/></svg></button><button data-a="fav" data-l="Избранное" id="favBtn" title="Избранное (L): ☆ — нет, ★ — в избранном, ★N — оценка N звёзд">☆</button><button data-a="rate" data-l="Оценка" id="rateBtn" title="Режим оценки: показать/скрыть звёзды 1–5 на экране (R); клавиши 1–5 работают всегда">1–5★</button><button data-a="twinPeek" data-l="Пара" class="twinonly" id="twinPeekBtn" title="Связанный файл с тем же именем — в уголке (J); щелчок по нему — перейти">⇄<span class="tl"> JPG</span></button><button data-a="close" id="closeBtn" title="Выход (Esc)">✕</button></div>
+  <div id="showPanel" hidden><div class="sp-h"><b>Настройки показа</b><span class="grow"></span><button data-a="opts" title="Закрыть (S)"><svg class="ic"><use href="#i-x"/></svg></button></div></div>
+  <div id="tools"><button data-a="mini" data-l="Мини-карта" title="Мини-карта (G)"><svg class="ic"><use href="#i-pin"/></svg><span class="tl"> Мини-карта</span></button><button data-a="map" data-l="Карта" title="Прервать и перейти к карте (M)"><svg class="ic"><use href="#i-map"/></svg><span class="tl"> К карте</span></button><button data-a="play" class="viewonly" data-l="Показ" title="Слайд-шоу с этого фото (Пробел)"><svg class="ic"><use href="#i-play"/></svg><span class="tl"> Слайд-шоу отсюда</span></button><button data-a="pause" data-l="Пауза" class="showonly" title="Пауза (Пробел)"><svg class="ic"><use href="#i-playpause"/></svg></button><button data-a="opts" data-l="Опции" title="Настройки показа (S)"><svg class="ic"><use href="#i-opts"/></svg></button><button data-a="fav" data-l="Избранное" id="favBtn" title="Избранное (L): ☆ — нет, ★ — в избранном, ★N — оценка N звёзд"><svg class="ic"><use href="#i-star"/></svg></button><button data-a="rate" data-l="Оценка" id="rateBtn" title="Режим оценки: показать/скрыть звёзды 1–5 на экране (R); клавиши 1–5 работают всегда"><span style="white-space:nowrap">1–5<svg class="ic"><use href="#i-starf"/></svg></span></button><button data-a="twinPeek" data-l="Пара" class="twinonly" id="twinPeekBtn" title="Связанный файл с тем же именем — в уголке (J); щелчок по нему — перейти"><svg class="ic"><use href="#i-swap"/></svg><span class="tl"> JPG</span></button><button data-a="close" id="closeBtn" title="Выход (Esc)"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <div id="mini"><div id="miniMap"></div>
-    <div id="miniBar"><span id="miniInfo"></span><button data-a="map" title="Прервать показ и открыть большую карту на этом фото"><svg class="ic"><use href="#i-map"/></svg> Перейти к карте</button><button data-a="mini" title="Скрыть (G)">✕</button></div></div>
+    <div id="miniBar"><span id="miniInfo"></span><button data-a="map" title="Прервать показ и открыть большую карту на этом фото"><svg class="ic"><use href="#i-map"/></svg> Перейти к карте</button><button data-a="mini" title="Скрыть (G)"><svg class="ic"><use href="#i-x"/></svg></button></div></div>
 </div>
 
 <script>
 'use strict';
 /* ============================ утилиты ============================ */
 const $ = (id) => document.getElementById(id);
+const ICON = (n) => `<svg class="ic"><use href="#i-${n}"/></svg>`;   // значок из спрайта в начале <body>
+const starIcons = (t) => esc(t).replace(/★/g, ICON('starf')).replace(/^▶/, ICON('play')).replace(/^✓/, ICON('check'));   // текст с ★/▶/✓ → значки
 const RAW_RE = /\.(cr2|cr3|crw|nef|nrw|arw|srf|sr2|dng|raf|orf|rw2|rwl|pef|srw|x3f|3fr|fff|iiq|erf|kdc|mrw|mos|mef|gpr)$/i;
 const VIDEO_RE = /\.(mp4|mov|m4v|3gp|webm|mkv)$/i;
 // всё, что попадает в списки: фото, RAW и видео (видео отсекает фильтр, по умолчанию оно выключено)
@@ -843,6 +885,8 @@ const DB = (() => {
   return {
     get: (st, k) => tx(st, 'readonly', s => s.get(k)),
     all: (st) => tx(st, 'readonly', s => s.getAll()),
+    keys: (st) => tx(st, 'readonly', s => s.getAllKeys()),
+    delMany: (st, keys) => tx(st, 'readwrite', s => { for (const k of keys) s.delete(k); }),
     put: (st, v, k) => tx(st, 'readwrite', s => s.put(v, k)),
     del: (st, k) => tx(st, 'readwrite', s => s.delete(k)),
     clear: (st) => tx(st, 'readwrite', s => s.clear()),
@@ -994,7 +1038,7 @@ const YaUI = (() => {
           <div class="row"><input id="yaTok" class="grow" placeholder="токен" autocomplete="off"><button data-a="save">Сохранить</button></div>
         </details>`;
     } else {
-      body.innerHTML = `<div class="row"><b class="grow" id="yaPath"></b><button class="sm" data-a="up" title="Вверх">⬆</button></div>
+      body.innerHTML = `<div class="row"><b class="grow" id="yaPath"></b><button class="sm" data-a="up" title="Вверх"><svg class="ic"><use href="#i-up"/></svg></button></div>
         <ul id="yaDirs" class="yadirs"><li class="hint">Загрузка…</li></ul>
         <div class="row" style="margin-top:8px"><button class="primary grow" data-a="add">+ Добавить эту папку</button></div>
         <div class="row" style="margin-top:8px"><button class="sm" data-a="check">Проверить подключение</button>
@@ -1193,16 +1237,16 @@ function renderNode(s, node, depth, i) {
   const row = document.createElement('div');
   row.className = 'node' + (isSel ? ' sel' : '') + (!own || blocked ? ' off' : '');
   row.style.paddingLeft = (4 + depth * 16) + 'px';
-  const tag = !isRoot ? '' : s.kind === 'saf' ? `<span class="tag" title="Папка устройства (Android)"><svg class="ic"><use href="#i-phone"/></svg></span>` : s.kind === 'yadisk' ? `<span class="tag ${YA.token ? '' : 'warn'}" title="Яндекс.Диск: ${esc(s.path)}">${YA.token ? '☁ Я.Диск' : '☁ нет входа'}</span>`
+  const tag = !isRoot ? '' : s.kind === 'saf' ? `<span class="tag" title="Папка устройства (Android)"><svg class="ic"><use href="#i-phone"/></svg></span>` : s.kind === 'yadisk' ? `<span class="tag ${YA.token ? '' : 'warn'}" title="Яндекс.Диск: ${esc(s.path)}">${ICON('cloud')} ${YA.token ? 'Я.Диск' : 'нет входа'}</span>`
     : s.kind === 'files' ? '<span class="tag" title="Доступ только до перезагрузки страницы">сеанс</span>'
     : s.perm !== 'granted' ? '<span class="tag warn">нет доступа</span>' : '';
-  row.innerHTML = `<button class="tw" ${leaf ? 'disabled' : ''} title="Подпапки">${leaf ? '' : open ? '▾' : '▸'}</button>
+  row.innerHTML = `<button class="tw" ${leaf ? 'disabled' : ''} title="Подпапки">${leaf ? '' : open ? ICON('chev-d') : ICON('chev-r')}</button>
     <input type="checkbox" ${own && !blocked ? 'checked' : ''} title="Учитывать в слайд-шоу и на карте">
     <span class="name" title="${esc(node.path ? s.name + '/' + node.path : s.name)} — щёлкните, чтобы выбрать"><span class="fi"><svg class="ic"><use href="#i-folder"/></svg></span> ${esc(node.name)}</span>${tag}
-    ${isSel ? '<button data-a="only" title="Отметить только эту папку (с подпапками), остальные снять">◉ только эта</button><button data-a="play" title="Слайд-шоу только по этой папке">▶</button>' : ''}
+    ${isSel ? '<button data-a="only" title="Отметить только эту папку (с подпапками), остальные снять"><svg class="ic"><use href="#i-target"/></svg> только эта</button><button data-a="play" title="Слайд-шоу только по этой папке"><svg class="ic"><use href="#i-play"/></svg></button>' : ''}
     ${isRoot && s.perm !== 'granted' ? '<button data-a="grant" title="Разрешить чтение"><svg class="ic"><use href="#i-unlock"/></svg></button>' : ''}
-    ${isRoot ? `<button data-a="up" title="Выше">↑</button><button data-a="down" title="Ниже">↓</button>
-    <button data-a="del" title="Убрать из списка (файлы не трогаются)">✕</button>` : ''}`;
+    ${isRoot ? `<button data-a="up" title="Выше"><svg class="ic"><use href="#i-up"/></svg></button><button data-a="down" title="Ниже"><svg class="ic"><use href="#i-down"/></svg></button>
+    <button data-a="del" title="Убрать из списка (файлы не трогаются)"><svg class="ic"><use href="#i-x"/></svg></button>` : ''}`;
   const cb = row.querySelector('input');
   cb.indeterminate = own && !blocked && (hasExcludedInside(s, node.path) || [...s.noFiles].some(x => under(x, node.path)));
   cb.onchange = () => {
@@ -1466,7 +1510,7 @@ async function collect(scope = 'checked', { cached = false, nofilter = false } =
   if (scope === 'fav') {                                         // избранное: из отмеченных папок (как и всё остальное)
     if (!Fav.size) { notice('В избранном пока ничего нет: отметьте фото клавишей L или звёздочкой.'); return null; }
     const all = await collect('checked', { cached: true, nofilter: true }); if (!all) return null;
-    let favs = all.filter(e => Fav.pass(e.key));
+    let favs = all.filter(e => Fav.pass(e));
     if (!favs.length) { notice(favMin() ? `Нет избранных фото с оценкой ${favMin()}★ и выше.` : 'Отмеченные фото не найдены в отмеченных папках (папку не отметили, убрали или переименовали?).'); return null; }
     if (!nofilter) favs = await applyFilter(favs);
     return nofilter ? favs : hideSimilar(await sortList(favs));
@@ -1604,6 +1648,7 @@ const Similar = (() => {
   // выбор пользователя в серии: key -> время выбора (хранится на этом устройстве); выбранный кадр важнее резкости
   const picks = new Map(Object.entries(load('simPick', {}) || {}));
   let pickVer = 0;
+  const pickT = (e) => picks.get(e.path) || picks.get(e.key) || 0;   // по пути (новое) или по id папки (старые записи)
   const seriesMem = new Map();      // key -> { thr, pv, members: [entry], best: key, picked } — только серии из 2+ кадров
   const solo = new Map();           // key -> 'thr|pv' — проверено: похожих рядом нет
   const ncc = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s / a.length; };
@@ -1616,10 +1661,11 @@ const Similar = (() => {
   async function statSuf(e) {
     if (stMem.has(e.key)) return stMem.get(e.key);
     let v = null;
-    try { const st = e.cloud ? { size: e.cloud.size, lastModified: e.cloud.mtime } : e.saf ? { size: e.saf.size, lastModified: e.saf.mtime } : await e.getFile(); v = `|${e.key}|${st.size}|${st.lastModified}`; }
+    try { const st = e.cloud ? { size: e.cloud.size, lastModified: e.cloud.mtime } : e.saf ? { size: e.saf.size, lastModified: e.saf.mtime } : await e.getFile(); v = `|${e.path}|${st.size}|${st.lastModified}`; oldSuf.set(e.key, `|${e.key}|${st.size}|${st.lastModified}`); }
     catch (err) { v = null; }
     stMem.set(e.key, v); return v;
   }
+  const oldSuf = new Map();         // прежний формат ключа (по id папки) — чтобы не терять уже посчитанное
   async function statKey(e, pre) { const sfx = await statSuf(e); return sfx ? pre + sfx : null; }
   let pend = [];
   function save(k, v) { pend.push([k, v]); if (pend.length >= 100) flush(); }
@@ -1631,20 +1677,24 @@ const Similar = (() => {
     await Promise.all(Array.from({ length: 8 }, async () => {
       while (next < need.length) { await statSuf(need[next++]); if (++done % 200 === 0) onProgress && onProgress(`Похожие: проверка файлов ${done} / ${need.length}`); }
     }));
-    for (let i = 0; i < need.length; i += 1000) {
-      const part = need.slice(i, i + 1000).filter(e => stMem.get(e.key));
-      const keys = part.flatMap(e => ['sg2' + stMem.get(e.key), 'sh' + stMem.get(e.key)]);
+    // ключ — путь «папка/…/файл» + размер + дата: не зависит от того, отмечена ли папка и сколько раз её добавляли
+    for (let i = 0; i < need.length; i += 500) {
+      const part = need.slice(i, i + 500).filter(e => stMem.get(e.key));
+      const keys = part.flatMap(e => ['sg3' + stMem.get(e.key), 'sh2' + stMem.get(e.key), 'sg2' + oldSuf.get(e.key), 'sh' + oldSuf.get(e.key)]);
       const vals = await DB.getMany('meta', keys).catch(() => []);
       part.forEach((e, j) => {
-        const sg = vals[2 * j], sh = vals[2 * j + 1];
+        let sg = vals[4 * j], sh = vals[4 * j + 1];
+        if (!sg && vals[4 * j + 2]) { sg = vals[4 * j + 2]; save('sg3' + stMem.get(e.key), sg); }       // перенос из старого формата
+        if (sh == null && vals[4 * j + 3] != null) { sh = vals[4 * j + 3]; save('sh2' + stMem.get(e.key), sh); }
         if (sg && !sigMem.has(e.key)) { sigMem.set(e.key, sg); stats.cached++; }
         if (sh != null && !sharpMem.has(e.key)) sharpMem.set(e.key, sh);
       });
     }
+    flush();
   }
   async function sigOf(e) {
     if (sigMem.has(e.key)) return sigMem.get(e.key);
-    const ck = await statKey(e, 'sg2');
+    const ck = await statKey(e, 'sg3');
     const url = await Thumbs.get(e);
     if (!url) { sigMem.set(e.key, null); return null; }
     const bmp = await createImageBitmap(await (await fetch(url)).blob());
@@ -1660,7 +1710,7 @@ const Similar = (() => {
   }
   async function sharpOf(e) {
     if (sharpMem.has(e.key)) return sharpMem.get(e.key);
-    const ck = await statKey(e, 'sh');
+    const ck = await statKey(e, 'sh2');
     let val = 0;
     try {
       const f = await e.getFile(), src = RAW_RE.test(f.name) ? await displayBlob(f) : f;
@@ -1712,7 +1762,7 @@ const Similar = (() => {
       let best = sr[0], pk = null;
       if (sr.length > 1) {
         nSeries++;
-        pk = sr.filter(x => picks.has(x.e.key)).sort((a, b) => picks.get(b.e.key) - picks.get(a.e.key))[0] || null;
+        pk = sr.filter(x => pickT(x.e)).sort((a, b) => pickT(b.e) - pickT(a.e))[0] || null;
         if (pk) { best = pk; sdone += sr.length; }
         else {
           let bv = -1;
@@ -1746,13 +1796,18 @@ const Similar = (() => {
   }
   // Пользователь выбрал кадр серии: запоминаем (localStorage), «Скрыть похожие» будет оставлять именно его
   function pick(info, key) {
-    for (const m of info.members) picks.delete(m.key);
-    picks.set(key, Date.now()); store('simPick', Object.fromEntries(picks));
+    for (const m of info.members) { picks.delete(m.key); picks.delete(m.path); }
+    const e = info.members.find(m => m.key === key);
+    picks.set(e ? e.path : key, Date.now()); store('simPick', Object.fromEntries(picks));
     pickVer++;
     info.best = key; info.picked = true; info.pv = pickVer;      // эта серия остаётся действительной без пересчёта
   }
   return {
     prepare, seriesOf, pick,
+    // сброс посчитанного в памяти (после «Сбросить данные»): следующий анализ перечитает сохранённое или посчитает заново
+    reset() { sigMem.clear(); sharpMem.clear(); seriesMem.clear(); solo.clear(); pickVer++; },
+    pickKeys: () => [...picks.keys()],
+    dropPicks(keys) { for (const k of keys) picks.delete(k); store('simPick', Object.fromEntries(picks)); pickVer++; },
     uniques: (list) => (groups.get(list) || { uniques: list }).uniques,
     repOf: (list, key) => ((groups.get(list) || {}).rep || new Map()).get(key) || key,
     info: (list) => groups.get(list),
@@ -1808,8 +1863,11 @@ async function ensureMeta(list, onProgress) {
       if (e.cloud) { remember(e, e.cloud.meta); done++; continue; }      // Яндекс уже прислал дату и геометку; модели камеры в API нет
       try {
         const f = e.saf ? e.rangeFile() : await e.getFile();
-        const ck = `m3|${e.key}|${e.saf ? e.saf.size : f.size}|${e.saf ? e.saf.mtime : f.lastModified}` + (e.saf ? (SAF_LOC ? '|loc' : '|noloc') : '');   // папки Android: старый кэш (без пометки) мог хранить вырезанные геометки
+        // ключ — путь (не id папки): данные не теряются, если папку убрать из списка и добавить снова
+        const stp = `|${e.saf ? e.saf.size : f.size}|${e.saf ? e.saf.mtime : f.lastModified}` + (e.saf ? (SAF_LOC ? '|loc' : '|noloc') : '');   // папки Android: старый кэш (без пометки) мог хранить вырезанные геометки
+        const ck = `m4|${e.path}` + stp;
         let v = await DB.get('meta', ck).catch(() => null);
+        if (!v) { v = await DB.get('meta', `m3|${e.key}` + stp).catch(() => null); if (v) pending.push([ck, v]); }   // перенос из старого формата
         if (v) fromCache++;
         else {
           if (isVideo(e)) { const x = await mp4meta(f).catch(() => null); v = metaFrom(x); if (x && x.dur) v.dur = x.dur; }
@@ -2220,7 +2278,7 @@ const Thumbs = (() => {
     }
     const file = await entry.getFile();
     if (RAW_RE.test(file.name)) {                                    // RAW: кэш в IndexedDB (проявка дорогая)
-      const ck = `th|${big ? 'L' + (big === 360 ? '' : big) : 'S'}|${entry.key}|${file.size}|${file.lastModified}`;
+      const ck = `th2|${big ? 'L' + (big === 360 ? '' : big) : 'S'}|${entry.path}|${file.size}|${file.lastModified}`;
       let blob = await DB.get('meta', ck).catch(() => null);
       if (!blob) {
         try { const t = await exifr.thumbnail(file); if (t && t.length > 3000 && !big) { const o = await exifr.orientation(file).catch(() => 1); return canvasUrl(await createImageBitmap(new Blob([t], { type: 'image/jpeg' })), 160, o); } } catch (e) {}
@@ -2255,7 +2313,7 @@ const Thumbs = (() => {
     const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.8));
     return URL.createObjectURL(blob);
   }
-  return { get: thumb, lastError: (e) => errs.get(e.key) };
+  return { get: thumb, lastError: (e) => errs.get(e.key), reset() { thumbs.clear(); errs.clear(); } };
 })();
 
 /* ============================ подложки карты ============================ */
@@ -2325,24 +2383,36 @@ const Mini = (() => {
 const favMin = () => +((document.querySelector('input[name=favMin]:checked') || {}).value || 0);
 const Fav = (() => {
   const m = new Map((load('favs', []) || []).map(x => [x.k, { p: x.p, r: x.r || 0 }]));
+  // избранное хранится по id файла (id папки + путь); если папку добавили заново (новый id) — находим по пути и переносим
+  let byPath = null, saveT = 0;
+  function K(e) {
+    if (typeof e === 'string') return e;
+    if (m.has(e.key)) return e.key;
+    if (!byPath) { byPath = new Map(); for (const [k, v] of m) if (v.p) byPath.set(v.p, k); }
+    const k = byPath.get(e.path);
+    if (k == null || k === e.key) return e.key;
+    m.set(e.key, m.get(k)); m.delete(k); byPath.set(e.path, e.key);
+    clearTimeout(saveT); saveT = setTimeout(save, 500);
+    return e.key;
+  }
   const save = () => { store('favs', [...m].map(([k, v]) => v.r ? { k, p: v.p, r: v.r } : { k, p: v.p })); upd(); };
   function upd() {
     const n = m.size, k = favMin(), nf = k ? [...m.values()].filter(v => v.r >= k).length : n;
     $('favCount').textContent = k ? `${nf} из ${n}` : n;
     ['favShow', 'favGal', 'favExport', 'favCopy'].forEach(id => $(id).disabled = !nf); $('favClear').disabled = !n;
     const h = [0, 0, 0, 0, 0, 0]; for (const v of m.values()) h[v.r || 0]++;
-    $('favRates').textContent = n ? [5, 4, 3, 2, 1].filter(r => h[r]).map(r => `${'★'.repeat(r)} ${h[r]}`).concat(h[0] ? [`без оценки ${h[0]}`] : []).join(' · ') : '';
+    $('favRates').innerHTML = n ? [5, 4, 3, 2, 1].filter(r => h[r]).map(r => `${ICON('starf').repeat(r)} ${h[r]}`).concat(h[0] ? [`без оценки ${h[0]}`] : []).join(' · ') : '';
   }
   return {
-    has: (e) => m.has(e.key), rating: (e) => (m.get(e.key) || {}).r || 0,
-    pass: (k) => { const v = m.get(k); return !!v && (v.r || 0) >= favMin(); },       // с учётом фильтра «оценка от»
+    has: (e) => m.has(K(e)), rating: (e) => (m.get(K(e)) || {}).r || 0,
+    pass: (e) => { const v = m.get(K(e)); return !!v && (v.r || 0) >= favMin(); },       // с учётом фильтра «оценка от»; e — фото или ключ
     get size() { return m.size }, entries: () => [...m].map(([k, v]) => [k, v.p, v.r || 0]),
-    toggle(e) { m.has(e.key) ? m.delete(e.key) : m.set(e.key, { p: e.path, r: 0 }); save(); return m.has(e.key); },
-    setRating(e, r) { if (r > 0) m.set(e.key, { p: e.path, r }); else m.delete(e.key); save(); },
-    add(e, r) { m.set(e.key, { p: e.path, r: r != null ? r : (m.get(e.key) || {}).r || 0 }); }, clear() { m.clear(); save(); }, save, upd,
+    toggle(e) { K(e); m.has(e.key) ? m.delete(e.key) : m.set(e.key, { p: e.path, r: 0 }); byPath = null; save(); return m.has(e.key); },
+    setRating(e, r) { K(e); if (r > 0) m.set(e.key, { p: e.path, r }); else m.delete(e.key); byPath = null; save(); },
+    add(e, r) { K(e); m.set(e.key, { p: e.path, r: r != null ? r : (m.get(e.key) || {}).r || 0 }); byPath = null; }, clear() { m.clear(); byPath = null; save(); }, save, upd,
   };
 })();
-const favLabel = (e) => Fav.has(e) ? '★' + (Fav.rating(e) ? Fav.rating(e) : '') : '☆';
+const favLabel = (e) => Fav.has(e) ? ICON('starf') + (Fav.rating(e) ? `<span class="rn">${Fav.rating(e)}</span>` : '') : ICON('star');
 function csvCell(v) { v = String(v ?? ''); return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
 // CSV: путь; имя; дата; широта; долгота; оценка. Экспортируется то, что проходит фильтр «оценка от».
 async function saveText(name, text, mime) {
@@ -2447,7 +2517,7 @@ $('favCopy').onclick = async () => {
   progress(null);
   notice(`Скопировано в «${dir.name}»: ${done}${fail ? `, ошибок: ${fail}` : ''}. Если имена совпадали — добавлен номер «(2)».`, !!fail);
 };
-function renderFavMarks() { document.querySelectorAll('.tile').forEach(t => { const b = t.querySelector('.fav'), e = Gallery.entry(+t.dataset.i); if (b && e) { b.classList.toggle('on', Fav.has(e)); b.textContent = favLabel(e); } }); }
+function renderFavMarks() { document.querySelectorAll('.tile').forEach(t => { const b = t.querySelector('.fav'), e = Gallery.entry(+t.dataset.i); if (b && e) { b.classList.toggle('on', Fav.has(e)); b.innerHTML = favLabel(e); } }); }
 
 /* ============================ город по геометке (OpenStreetMap Nominatim) ============================ */
 // Правила Nominatim: не чаще 1 запроса в секунду, результаты кэшировать. Кэш — в IndexedDB, ячейка ≈1 км.
@@ -2532,7 +2602,7 @@ const Gallery = (() => {
     if (!keepFav) { full = entries; title0 = title; favOnly = false; }
     shownSrc = entries; shownTitle = title;
     const my = ++openTok;
-    $('gFavOnly').classList.toggle('on', favOnly); $('gFavOnly').textContent = favOnly ? '★ только избранное' : '☆ только избранное';
+    $('gFavOnly').classList.toggle('on', favOnly); $('gFavOnly').innerHTML = ICON(favOnly ? 'starf' : 'star') + ' только избранное';
     $('gDates').classList.toggle('on', byDate); $('gFold').hidden = !byDate;
     let groups = null;
     if (byDate) {                                    // дни съёмки: нужен EXIF (кэшируется)
@@ -2545,7 +2615,7 @@ const Gallery = (() => {
     }
     list = entries; big = 0;
     const nv = entries.filter(isVideo).length;
-    $('gTitle').textContent = title; $('gCount').textContent = `${entries.length - nv} фото${nv ? ` · ${nv} видео` : ''}${groups ? ` · ${groups.length} дн.` : ''}`;
+    $('gTitle').innerHTML = starIcons(title); $('gCount').textContent = `${entries.length - nv} фото${nv ? ` · ${nv} видео` : ''}${groups ? ` · ${groups.length} дн.` : ''}`;
     inner.innerHTML = '';
     const frag = document.createDocumentFragment();
     const heads = new Map();
@@ -2558,13 +2628,13 @@ const Gallery = (() => {
         const [d, n] = heads.get(i), h = document.createElement('button'), f = folded.has(d);
         const dt = d ? new Date(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) : null;
         h.className = 'gh'; h.dataset.d = d;
-        h.innerHTML = `<span class="tw">${f ? '▸' : '▾'}</span>${d ? esc(fmtDateRu(d)) + ` <span class="wd">${WD[dt.getDay()]}</span>` : 'Без даты'} <span class="n">· ${n}</span>`;
+        h.innerHTML = `<span class="tw">${ICON(f ? 'chev-r' : 'chev-d')}</span>${d ? esc(fmtDateRu(d)) + ` <span class="wd">${WD[dt.getDay()]}</span>` : 'Без даты'} <span class="n">· ${n}</span>`;
         frag.appendChild(h);
       }
       const t = document.createElement('div'); t.className = 'tile'; t.dataset.i = i; t.title = e.path;
       if (groups) { t.dataset.d = dayOf(e); if (folded.has(t.dataset.d)) t.hidden = true; }
       const g = gpsMem.get(e.key);
-      const vd = isVideo(e) ? `<span class="vb">▶ ${fmtDur((metaMem.get(e.key) || {}).dur)}</span>` : RAW_RE.test(e.name) ? '<span class="rb">RAW</span>' : '';
+      const vd = isVideo(e) ? `<span class="vb">${ICON('play')} ${fmtDur((metaMem.get(e.key) || {}).dur)}</span>` : RAW_RE.test(e.name) ? '<span class="rb">RAW</span>' : '';
       t.innerHTML = `<img alt="" referrerpolicy="no-referrer">${vd}<span class="nm">${esc(e.name)}</span><button class="fav${Fav.has(e) ? ' on' : ''}" title="Избранное (L), оценка — в режиме оценки или клавишами 1–5 в просмотре">${favLabel(e)}</button>` +
         (g ? '<button class="geo" title="Показать на карте"><svg class="ic"><use href="#i-pin"/></svg></button>' : '');
       frag.appendChild(t);
@@ -2576,12 +2646,12 @@ const Gallery = (() => {
   function close() { el.hidden = true; io && io.disconnect(); inner.innerHTML = ''; list = []; openTok++; }
   function fold(d, f) {
     f ? folded.add(d) : folded.delete(d);
-    const h = inner.querySelector(`.gh[data-d="${CSS.escape(d)}"]`); if (h) h.querySelector('.tw').textContent = f ? '▸' : '▾';
+    const h = inner.querySelector(`.gh[data-d="${CSS.escape(d)}"]`); if (h) h.querySelector('.tw').innerHTML = ICON(f ? 'chev-r' : 'chev-d');
     inner.querySelectorAll(`.tile[data-d="${CSS.escape(d)}"]`).forEach(t => t.hidden = f);
   }
   function updFold() {
     const all = [...inner.querySelectorAll('.gh')].map(h => h.dataset.d), allF = all.length && all.every(d => folded.has(d));
-    $('gFold').textContent = allF ? '⊞ развернуть все' : '⊟ свернуть все';
+    $('gFold').innerHTML = allF ? ICON('unfold') + ' развернуть все' : ICON('fold') + ' свернуть все';
   }
   $('gDates').onclick = () => { byDate = !byDate; store('gdates', byDate); open(shownSrc, shownTitle, true); };
   $('gFold').onclick = () => {
@@ -2595,7 +2665,7 @@ const Gallery = (() => {
     const i = +t.dataset.i, e = list[i];
     if (ev.target.closest('.geo')) { const g = gpsMem.get(e.key); close(); MapView.focus(g.lat, g.lon, e); return; }
     const fb = ev.target.closest('.fav');
-    if (fb) { const on = Fav.toggle(e); fb.classList.toggle('on', on); fb.textContent = favLabel(e); return; }
+    if (fb) { const on = Fav.toggle(e); fb.classList.toggle('on', on); fb.innerHTML = favLabel(e); return; }
     // просмотр: с этой фотографии, листать соседние по всем папкам; Esc вернёт в галерею
     Show.view(e, list, 'галерея');                     // сразу, по списку галереи — без перечитывания всех папок
   });
@@ -2608,7 +2678,7 @@ const Gallery = (() => {
   $('gClose').onclick = close;
   $('gFavOnly').onclick = () => {
     favOnly = !favOnly;
-    const l = favOnly ? full.filter(e => Fav.pass(e.key)) : full;
+    const l = favOnly ? full.filter(e => Fav.pass(e)) : full;
     if (favOnly && !l.length) { favOnly = false; status('В этом наборе нет избранных фото'); return; }
     open(l, favOnly ? `${title0} · ★` : title0, true);
   };
@@ -2746,7 +2816,7 @@ const Show = (() => {
   }
   function freeR(r) { if (r.noFree) return; if (r.url && r.url.startsWith('blob:')) URL.revokeObjectURL(r.url); if (r.origUrl) URL.revokeObjectURL(r.origUrl); }
   function dropCache() { for (const p of cache.values()) p.then(freeR).catch(() => {}); cache.clear(); }
-  function flash(t) { osd.textContent = t; osd.classList.add('on'); clearTimeout(osdTimer); osdTimer = setTimeout(() => osd.classList.remove('on'), 1400); }
+  function flash(t) { osd.innerHTML = starIcons(t); osd.classList.add('on'); clearTimeout(osdTimer); osdTimer = setTimeout(() => osd.classList.remove('on'), 1400); }
 
   // Общая отрисовка кадра. note — вторая строка подписи
   async function render(e, note, my) {
@@ -2791,7 +2861,7 @@ const Show = (() => {
     el.classList.toggle('has-twin', !!tw);
     if (tw) {
       const w = RAW_RE.test(tw.name) ? 'RAW' : 'JPG';
-      $('twinPeekBtn').innerHTML = `⇄<span class="tl"> ${w}</span>`; $('twinPeekBtn').dataset.l = w;
+      $('twinPeekBtn').innerHTML = `${ICON('swap')}<span class="tl"> ${w}</span>`; $('twinPeekBtn').dataset.l = w;
       $('twinPeekBtn').title = `${tw.path} — показать в уголке (J); щелчок по нему — перейти (фильтры сбрасываются)`;
     }
     if (twinOpen && tw) peekTwin(true); else $('twinBox').hidden = true;
@@ -2944,7 +3014,7 @@ const Show = (() => {
     el2.classList.add('on');
   }
   function paintFav(e) {
-    $('favBtn').classList.toggle('on', !!e && Fav.has(e)); $('favBtn').textContent = e ? favLabel(e) : '☆';
+    $('favBtn').classList.toggle('on', !!e && Fav.has(e)); $('favBtn').innerHTML = e ? favLabel(e) : ICON('star');
     const r = e ? Fav.rating(e) : 0;
     $('rateBar').querySelectorAll('[data-r]').forEach(b => { const v = +b.dataset.r; if (v) b.classList.toggle('lit', v <= r); });
   }
@@ -2981,14 +3051,14 @@ const Show = (() => {
   function paintSim() {
     const e = shown, info = simInfo; if (!e || !info) return;
     const k = info.members.findIndex(x => x.key === e.key), best = info.best === e.key;
-    $('simBadge').textContent = `◫ похожие ${k + 1} / ${info.members.length}` + (best ? (info.picked ? '  ✓ выбран' : '  · самый резкий') : '');
+    $('simBadge').innerHTML = `${ICON('layers')} похожие ${k + 1} / ${info.members.length}` + (best ? (info.picked ? ` · ${ICON('check')} выбран` : ' · самый резкий') : '');
     $('simBadge').classList.add('on');
     if (!simOpen) return;
     $('ssTitle').textContent = `Серия из ${info.members.length} похожих кадров — выберите лучший`;
     const row = $('simStrip').querySelector('.ss-row'); row.innerHTML = '';
     info.members.forEach((m, i) => {
       const b = document.createElement('button'); b.className = 'ss-t' + (m.key === e.key ? ' cur' : ''); b.title = m.name;
-      b.innerHTML = `<img alt=""><span class="n">${i + 1}</span>${m.key === info.best ? `<span class="ok">${info.picked ? '✓' : '◎'}</span>` : ''}`;
+      b.innerHTML = `<img alt=""><span class="n">${i + 1}</span>${m.key === info.best ? `<span class="ok">${ICON(info.picked ? 'check' : 'starf')}</span>` : ''}`;
       Thumbs.get(m).then(u => { if (u) b.querySelector('img').src = u; });
       b.onclick = (ev) => { ev.stopPropagation(); goMember(m); };
       row.appendChild(b);
@@ -3499,7 +3569,7 @@ const MapView = (() => {
         el.title = `${n} фото — щёлкните, чтобы приблизить`;
       } else {
         el.className = 'ph'; el.style.width = el.style.height = size + 'px';
-        el.innerHTML = '<img alt="" referrerpolicy="no-referrer">' + (isVideo(points[pr.i].entry) ? '<span class="vb">▶</span>' : '') +
+        el.innerHTML = '<img alt="" referrerpolicy="no-referrer">' + (isVideo(points[pr.i].entry) ? `<span class="vb">${ICON('play')}</span>` : '') +
           (RAW_RE.test(points[pr.i].entry.name) ? '<span class="rb">RAW</span>' : ''); el.title = points[pr.i].entry.path;
         fillThumb(el, pr.i);
       }
@@ -3519,7 +3589,7 @@ const MapView = (() => {
     // группа не раскрывается зумом (снимки из одной точки) — галерея
     const leaves = await src.getClusterLeaves(pr.cluster_id, 300, 0);
     const box = document.createElement('div'); box.className = 'gal';
-    box.innerHTML = `<div class="row"><b class="grow">${pr.point_count} фото в этой точке</b><button data-a="gal">▦ В галерее</button></div><div class="grid">` +
+    box.innerHTML = `<div class="row"><b class="grow">${pr.point_count} фото в этой точке</b><button data-a="gal">${ICON('grid')} В галерее</button></div><div class="grid">` +
       leaves.map(l => `<div class="ph" data-i="${l.properties.i}" title="${esc(points[l.properties.i].entry.path)}"><img alt=""></div>`).join('') + '</div>';
     box.querySelectorAll('[data-i]').forEach(el => { fillThumb(el, +el.dataset.i); el.onclick = () => openPopup(+el.dataset.i); });
     box.querySelector('[data-a=gal]').onclick = () => Gallery.open(leaves.map(l => l.properties.i).sort((x, y) => x - y).map(i => points[i].entry), `${pr.point_count} фото в одной точке`);
@@ -3531,7 +3601,7 @@ const MapView = (() => {
     return `<img alt=""><b>${esc(p.entry.name)}</b>
       <div class="p">${esc(p.entry.path)}</div>
       <div class="p">${p.date ? '<svg class="ic"><use href="#i-cal"/></svg> ' + esc(fmtExifDate(p.date)) + ' · ' : ''}${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}</div>
-      <div class="row"><button data-a="open"><svg class="ic"><use href="#i-search"/></svg> Открыть</button><button data-a="show">▶ Слайд-шоу отсюда</button>
+      <div class="row"><button data-a="open"><svg class="ic"><use href="#i-search"/></svg> Открыть</button><button data-a="show">${ICON('play')} Слайд-шоу отсюда</button>
         <button data-a="fav" title="Избранное">${favLabel(p.entry)}</button></div>`;
   }
   function openPopup(i) {
@@ -3543,7 +3613,7 @@ const MapView = (() => {
     p.entry.getFile().then(displayBlob).then(b => { url = URL.createObjectURL(b); box.querySelector('img').src = url; }).catch(() => {});   // крупное превью
     box.querySelector('[data-a=show]').onclick = () => startFrom(i, false);
     box.querySelector('[data-a=open]').onclick = () => Show.view(points[i].entry);
-    box.querySelector('[data-a=fav]').onclick = (ev) => { Fav.toggle(p.entry); ev.target.textContent = favLabel(p.entry); };
+    box.querySelector('[data-a=fav]').onclick = (ev) => { Fav.toggle(p.entry); ev.currentTarget.innerHTML = favLabel(p.entry); };
     popup = new maplibregl.Popup({ maxWidth: '320px', offset: size / 2 + 2 }).setLngLat([p.lon, p.lat]).setDOMContent(box).addTo(map);
     popup.on('close', () => { if (url) URL.revokeObjectURL(url); });
   }
@@ -3611,7 +3681,77 @@ async function scanGps({ fit = true } = {}) {
 }
 $('scan').onclick = () => scanGps();
 $('mapRaw').addEventListener('change', () => { saveSettings(); if (mapAll.length) scanGps({ fit: false }); });
-$('clearCache').onclick = async () => { await DB.clear('meta').catch(() => {}); metaMem.clear(); gpsMem.clear(); status('Кэш метаданных очищен.'); };
+// Сброс сохранённых данных — по папкам и по видам. Ключи в IndexedDB «meta»: вид|путь|размер|дата
+// (старые форматы: вид|idПапки/путь|…). Папка = первый сегмент пути (имя папки в списке)
+const DataReset = (() => {
+  const KINDS = [
+    { id: 'meta', l: 'Даты, геометки, камеры (EXIF)', pre: ['m3', 'm4'], on: true },
+    { id: 'sim', l: 'Похожие: отпечатки и резкость', pre: ['sg2', 'sg3', 'sh', 'sh2'], on: true },
+    { id: 'raw', l: 'Миниатюры RAW', pre: ['th', 'th2'], on: true },
+    { id: 'pick', l: 'Ручной выбор кадров в сериях', on: false },
+  ];
+  const OLD = new Set(['m3', 'sg2', 'sh', 'th']);
+  const OTHER = '(папки не из списка)';
+  function rootOf(pre, id) {
+    const r = (id || '').split('/')[0];
+    if (!OLD.has(pre) && pre !== 'pick') return sources.some(s => s.name === r) ? r : OTHER;
+    const s = sources.find(x => x.id === r) || sources.find(x => x.name === r);   // старый формат — по id папки
+    return s ? s.name : OTHER;
+  }
+  let scanned = null;
+  async function scan() {
+    const keys = await DB.keys('meta').catch(() => []), by = new Map();
+    const add = (root, kind, k) => { if (!by.has(root)) by.set(root, { meta: [], sim: [], raw: [], pick: [] }); by.get(root)[kind].push(k); };
+    for (const k of keys) {
+      if (typeof k !== 'string') continue;
+      const parts = k.split('|'), pre = parts[0], kind = KINDS.find(x => x.pre && x.pre.includes(pre));
+      if (!kind) continue;
+      add(rootOf(pre, pre === 'th' || pre === 'th2' ? parts[2] : parts[1]), kind.id, k);
+    }
+    for (const k of Similar.pickKeys()) add(rootOf('pick', k), 'pick', k);
+    return (scanned = by);
+  }
+  async function stat() {
+    const by = await scan(); let n = { meta: 0, sim: 0 };
+    for (const v of by.values()) { n.meta += v.meta.length; n.sim += v.sim.filter(k => /^sg/.test(k)).length; }
+    $('dataStat').textContent = `Сохранено: EXIF ${n.meta} фото · похожие ${n.sim} фото · папок ${by.size}`;
+  }
+  async function open() {
+    $('dataModal').hidden = false; $('dataBody').innerHTML = '<p class="hint">Подсчёт…</p>';
+    const by = await scan();
+    const names = [...new Set([...sources.map(s => s.name), ...by.keys()])].filter(n => by.has(n) || sources.some(s => s.name === n));
+    const cnt = (n) => { const v = by.get(n); if (!v) return 'нет данных'; return [v.meta.length && `EXIF ${v.meta.length}`, v.sim.length && `похожие ${v.sim.filter(k => /^sg/.test(k)).length}`, v.raw.length && `RAW ${v.raw.length}`, v.pick.length && `выбор ${v.pick.length}`].filter(Boolean).join(' · ') || 'нет данных'; };
+    $('dataBody').innerHTML = `
+      <p class="hint" style="margin:6px 0">Отметьте папки и что сбросить. Это не трогает сами фото, избранное и оценки — только сохранённые результаты чтения и анализа: при следующем показе они посчитаются заново.</p>
+      <div class="row" style="gap:6px;margin:4px 0"><b class="grow">Папки</b><button class="sm" data-a="all">все</button><button class="sm" data-a="none">ни одной</button></div>
+      <div id="drRoots">${names.map(n => `<label class="opt"><input type="checkbox" data-r="${esc(n)}"> <span class="grow">${esc(n)}</span> <span class="hint">${cnt(n)}</span></label>`).join('') || '<p class="hint">Сохранённых данных нет.</p>'}</div>
+      <b style="display:block;margin-top:10px">Что сбросить</b>
+      ${KINDS.map(k => `<label class="opt"><input type="checkbox" data-k="${k.id}"${k.on ? ' checked' : ''}> ${k.l}</label>`).join('')}
+      <div class="row" style="margin-top:12px;gap:8px"><span class="grow"></span><button data-a="cancel">Отмена</button><button class="primary" data-a="go">Сбросить</button></div>`;
+    const body = $('dataBody'), roots = () => [...body.querySelectorAll('[data-r]:checked')].map(x => x.dataset.r);
+    body.querySelector('[data-a=all]').onclick = () => body.querySelectorAll('[data-r]').forEach(x => x.checked = true);
+    body.querySelector('[data-a=none]').onclick = () => body.querySelectorAll('[data-r]').forEach(x => x.checked = false);
+    body.querySelector('[data-a=cancel]').onclick = close;
+    body.querySelector('[data-a=go]').onclick = async () => {
+      const rs = roots(), ks = [...body.querySelectorAll('[data-k]:checked')].map(x => x.dataset.k);
+      if (!rs.length || !ks.length) { status('Отметьте хотя бы одну папку и что сбросить'); return; }
+      const del = [], pk = [];
+      for (const r of rs) { const v = by.get(r); if (!v) continue; for (const k of ks) (k === 'pick' ? pk : del).push(...v[k]); }
+      if (del.length) await DB.delMany('meta', del).catch(() => {});
+      if (pk.length) Similar.dropPicks(pk);
+      if (ks.includes('meta')) { metaMem.clear(); gpsMem.clear(); }
+      if (ks.includes('sim') || ks.includes('pick')) Similar.reset();
+      if (ks.includes('raw')) Thumbs.reset && Thumbs.reset();
+      close(); stat();
+      status(`Сброшено: ${del.length + pk.length} записей (${rs.join(', ')})`);
+    };
+  }
+  function close() { $('dataModal').hidden = true; }
+  $('dataReset').onclick = open; $('dataClose').onclick = close;
+  $('dataModal').addEventListener('click', (e) => { if (e.target === $('dataModal')) close(); });
+  setTimeout(stat, 1500);
+  return { open, close, stat, scan };
+})();
 
 /* ============================ настройки ============================ */
 function saveSettings() {
