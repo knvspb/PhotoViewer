@@ -57,4 +57,11 @@ jobs:
             --title "Android / Android TV — последняя сборка" \
             --notes "Собирается автоматически из ветки main. Установка: скачайте letsseetheworld-photoviewer.apk и откройте на устройстве (разрешите установку из неизвестных источников)."
           gh release upload android-latest letsseetheworld-photoviewer.apk --clobber
+          # копия с номером сборки в имени: в «Загрузках» телефона сразу видно, какая это сборка
+          # (иначе Android называет повторные скачивания «… (26).apk», и это легко принять за номер сборки)
+          cp letsseetheworld-photoviewer.apk "letsseetheworld-photoviewer-b${GITHUB_RUN_NUMBER}.apk"
+          gh release upload android-latest "letsseetheworld-photoviewer-b${GITHUB_RUN_NUMBER}.apk" --clobber
+          for old in $(gh release view android-latest --json assets -q '.assets[].name' | grep -E '^letsseetheworld-photoviewer-b[0-9]+\.apk$' | grep -v "b${GITHUB_RUN_NUMBER}\.apk$"); do
+            gh release delete-asset android-latest "$old" -y
+          done
           gh release edit android-latest --notes "Сборка ${GITHUB_RUN_NUMBER} из ${GITHUB_SHA::7} ($(date -u +%Y-%m-%d)). Установка: скачайте letsseetheworld-photoviewer.apk и откройте на устройстве (разрешите установку из неизвестных источников)."
