@@ -358,7 +358,10 @@
   .gh .wd { font-weight: 400; font-size: 13px; color: var(--muted); }
   #gDates.on, #gFavOnly.on { background: var(--accent); color: var(--accent-text, #fff); border-color: var(--accent); }
   .tile:hover { outline: 2px solid var(--accent); outline-offset: 1px; }
-  .tile.bad::after { content: '⚠'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 28px; color: var(--warn); }
+  .node .fi .ic { color: var(--muted); }
+  .ic { width: 1.2em; height: 1.2em; vertical-align: -.22em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9;
+        stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+  .tile.bad::after { content: '⚠\FE0E'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 28px; color: var(--warn); }
   .tile .nm { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 6px 4px; font-size: 11px; color: #fff;
               background: linear-gradient(transparent, rgba(0,0,0,.7)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
               opacity: 0; transition: opacity .2s; }
@@ -450,10 +453,23 @@
 </style>
 </head>
 <body>
+<!-- значки: монохромные, цвет — от текста (эмодзи на Android рисуются цветными) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2.2h7.5A2.5 2.5 0 0 1 21 9.7v7.8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="M9 4.5 3.5 6.5v13l5.5-2 6 2 5.5-2v-13l-5.5 2z"/><path d="M9 4.5v13M15 6.5v13"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.7-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 15.3 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.3"/></symbol>
+  <symbol id="i-opts" viewBox="0 0 24 24"><path d="M4 6.5h9M17.5 6.5H20M4 12h2.5M11 12h9M4 17.5h11M19.5 17.5h.5"/><circle cx="15.2" cy="6.5" r="2.2"/><circle cx="8.8" cy="12" r="2.2"/><circle cx="17.3" cy="17.5" r="2.2"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m20 20-4.6-4.6"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 2M9.5 2.5h5"/></symbol>
+  <symbol id="i-playpause" viewBox="0 0 24 24"><path d="M4 6v12l7.5-6z" fill="currentColor"/><path d="M15.5 6.5v11M20 6.5v11"/></symbol>
+  <symbol id="i-unlock" viewBox="0 0 24 24"><rect x="4.5" y="11" width="15" height="9.5" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 7.6-1.8"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18.5h2"/></symbol>
+</svg>
 <aside>
   <header class="top">
     <h1>letsseetheworld <span style="font-weight:500">PhotoViewer</span></h1>
-    <span id="ver" class="hint" title="Версия страницы. Если после обновления на GitHub она старая — Ctrl+F5">v2026-12-07.6</span>
+    <span id="ver" class="hint" title="Версия страницы. Если после обновления на GitHub она старая — Ctrl+F5">v2026-12-07.7</span>
   </header>
 
   <div id="paneHead"><b id="paneTitle"></b><span class="grow"></span><button id="paneDone" class="primary">✓ Готово</button></div>
@@ -466,7 +482,7 @@
       <input id="dirInput" type="file" webkitdirectory multiple hidden>
     </div>
     <div id="notice" class="notice" hidden></div>
-    <button id="grantAll" class="sm" hidden>🔓 Восстановить доступ ко всем</button>
+    <button id="grantAll" class="sm" hidden><svg class="ic"><use href="#i-unlock"/></svg> Восстановить доступ ко всем</button>
     <div class="row" id="dirMarks" style="gap:6px;margin:2px 0 6px" hidden>
       <button id="dirAll" class="sm" title="Отметить все папки и подпапки">☑ все</button>
       <button id="dirNone" class="sm" title="Снять отметки со всех папок">☐ ни одной</button>
@@ -606,7 +622,7 @@
       <div class="orow"><span>Смена</span>
         <div class="chips sm">
           <label class="chip" title="Автоматическая смена кадров по таймеру. Выключите — листать вручную (↑/↓, клик, колесо)"><input type="checkbox" id="auto" checked>Авто</label>
-          <label class="chip" title="Интервал смены кадров, секунд">⏱<input type="number" id="interval" min="1" max="3600" step="0.5" value="5" class="inl">с</label>
+          <label class="chip" title="Интервал смены кадров, секунд"><svg class="ic"><use href="#i-clock"/></svg><input type="number" id="interval" min="1" max="3600" step="0.5" value="5" class="inl">с</label>
           <label class="chip" title="Плавная смена кадров"><input type="checkbox" id="fade" checked>Плавно</label>
           <label class="chip" title="После последнего — снова с начала"><input type="checkbox" id="loop" checked>По кругу</label>
         </div></div>
@@ -615,7 +631,7 @@
 
   <section class="card" id="mapCard">
     <div class="card-h">Карта</div>
-    <button id="scan" class="primary" style="width:100%">🗺 Найти фото с геометками</button>
+    <button id="scan" class="primary" style="width:100%"><svg class="ic"><use href="#i-map"/></svg> Найти фото с геометками</button>
     <div class="kv">
       <span>Плотность</span><input type="range" id="density" min="1" max="10" value="6">
       <span id="densityVal" class="hint"></span>
@@ -659,7 +675,7 @@
     <div class="row" style="margin-top:6px;gap:6px">
       <button id="favExport" class="sm" title="Сохранить список в CSV (путь; имя; дата; широта; долгота)">⤓ Экспорт</button>
       <button id="favImport" class="sm" title="Загрузить список из CSV/TXT (по пути или имени файла)">⤒ Импорт</button>
-      <button id="favCopy" class="sm" title="Скопировать файлы избранного в выбранную папку (Chrome/Edge)">📁 Копировать в папку</button>
+      <button id="favCopy" class="sm" title="Скопировать файлы избранного в выбранную папку (Chrome/Edge)"><svg class="ic"><use href="#i-folder"/></svg> Копировать в папку</button>
       <button id="favClear" class="sm" title="Снять все отметки">очистить</button>
       <input id="favFile" type="file" accept=".csv,.txt,text/csv,text/plain" hidden>
     </div>
@@ -670,12 +686,12 @@
 </aside>
 <main><div id="map"></div>
   <div id="appBar">
-    <button id="abDirs" title="Выбор папок"><i>📁</i><span>Папки<span id="abDirN"></span></span></button>
+    <button id="abDirs" title="Выбор папок"><i><svg class="ic"><use href="#i-folder"/></svg></i><span>Папки<span id="abDirN"></span></span></button>
     <button id="abStart" class="primary"><i>▶</i><span><span class="lg">Слайд-шоу</span><span class="sh">Показ</span></span></button>
     <button id="abGal"><i>▦</i><span>Галерея</span></button>
     <button id="abFav" title="Галерея избранного"><i>★</i><span class="nar"><span class="lg">Избранное</span><span class="sh">Избр.</span></span></button>
-    <button id="abScan" title="Найти фото с геометками и показать на карте"><i>🗺</i><span>Найти<span class="wid"> фото</span></span></button>
-    <button id="abSet"><i>⚙</i><span><span class="lg">Настройки</span><span class="sh">Опции</span></span></button>
+    <button id="abScan" title="Найти фото с геометками и показать на карте"><i><svg class="ic"><use href="#i-map"/></svg></i><span>Найти<span class="wid"> фото</span></span></button>
+    <button id="abSet"><i><svg class="ic"><use href="#i-opts"/></svg></i><span><span class="lg">Настройки</span><span class="sh">Опции</span></span></button>
   </div>
 </main>
 
@@ -691,7 +707,7 @@
     <div class="gtt"><b id="gTitle"></b><span id="gCount" class="hint"></span></div><span class="grow"></span>
     <div class="gchips">
       <button id="gFavOnly" class="sm" title="Показать в этой галерее только избранное">☆ только избранное</button>
-      <button id="gDates" class="sm" title="Разделить по дням съёмки">📅 по датам</button>
+      <button id="gDates" class="sm" title="Разделить по дням съёмки"><svg class="ic"><use href="#i-cal"/></svg> по датам</button>
       <button id="gFold" class="sm" hidden title="Свернуть или развернуть все даты">⊟ свернуть все</button>
       <button id="gRate" class="sm" title="Режим оценки: фото по одному, крупные звёзды 1–5, после оценки — следующее">☆ Оценить</button>
       <span class="gsz" title="Размер плиток (на телефоне — также щипком двумя пальцами)"><button id="gLess" class="sm" title="Мельче — больше фото в ряду">⊖</button><input type="range" id="gSize" min="60" max="400" value="150"><button id="gMore" class="sm" title="Крупнее — меньше фото в ряду">⊕</button></span>
@@ -713,9 +729,9 @@
   <div id="twinBox" hidden><img alt="" referrerpolicy="no-referrer"><div class="tb-l"></div></div>
   <div id="place"></div><div id="cap"></div><div id="osd"></div><div id="bar"></div>
   <div id="showPanel" hidden><div class="sp-h"><b>Настройки показа</b><span class="grow"></span><button data-a="opts" title="Закрыть (S)">✕</button></div></div>
-  <div id="tools"><button data-a="mini" data-l="Мини-карта" title="Мини-карта (G)">📍<span class="tl"> Мини-карта</span></button><button data-a="map" data-l="Карта" title="Прервать и перейти к карте (M)">🗺<span class="tl"> К карте</span></button><button data-a="play" class="viewonly" data-l="Показ" title="Слайд-шоу с этого фото (Пробел)">▶<span class="tl"> Слайд-шоу отсюда</span></button><button data-a="pause" data-l="Пауза" class="showonly" title="Пауза (Пробел)">⏯</button><button data-a="opts" data-l="Опции" title="Настройки показа (S)">⚙</button><button data-a="fav" data-l="Избранное" id="favBtn" title="Избранное (L): ☆ — нет, ★ — в избранном, ★N — оценка N звёзд">☆</button><button data-a="rate" data-l="Оценка" id="rateBtn" title="Режим оценки: показать/скрыть звёзды 1–5 на экране (R); клавиши 1–5 работают всегда">1–5★</button><button data-a="twinPeek" data-l="Пара" class="twinonly" id="twinPeekBtn" title="Связанный файл с тем же именем — в уголке (J); щелчок по нему — перейти">⇄<span class="tl"> JPG</span></button><button data-a="close" id="closeBtn" title="Выход (Esc)">✕</button></div>
+  <div id="tools"><button data-a="mini" data-l="Мини-карта" title="Мини-карта (G)"><svg class="ic"><use href="#i-pin"/></svg><span class="tl"> Мини-карта</span></button><button data-a="map" data-l="Карта" title="Прервать и перейти к карте (M)"><svg class="ic"><use href="#i-map"/></svg><span class="tl"> К карте</span></button><button data-a="play" class="viewonly" data-l="Показ" title="Слайд-шоу с этого фото (Пробел)">▶<span class="tl"> Слайд-шоу отсюда</span></button><button data-a="pause" data-l="Пауза" class="showonly" title="Пауза (Пробел)"><svg class="ic"><use href="#i-playpause"/></svg></button><button data-a="opts" data-l="Опции" title="Настройки показа (S)"><svg class="ic"><use href="#i-opts"/></svg></button><button data-a="fav" data-l="Избранное" id="favBtn" title="Избранное (L): ☆ — нет, ★ — в избранном, ★N — оценка N звёзд">☆</button><button data-a="rate" data-l="Оценка" id="rateBtn" title="Режим оценки: показать/скрыть звёзды 1–5 на экране (R); клавиши 1–5 работают всегда">1–5★</button><button data-a="twinPeek" data-l="Пара" class="twinonly" id="twinPeekBtn" title="Связанный файл с тем же именем — в уголке (J); щелчок по нему — перейти">⇄<span class="tl"> JPG</span></button><button data-a="close" id="closeBtn" title="Выход (Esc)">✕</button></div>
   <div id="mini"><div id="miniMap"></div>
-    <div id="miniBar"><span id="miniInfo"></span><button data-a="map" title="Прервать показ и открыть большую карту на этом фото">🗺 Перейти к карте</button><button data-a="mini" title="Скрыть (G)">✕</button></div></div>
+    <div id="miniBar"><span id="miniInfo"></span><button data-a="map" title="Прервать показ и открыть большую карту на этом фото"><svg class="ic"><use href="#i-map"/></svg> Перейти к карте</button><button data-a="mini" title="Скрыть (G)">✕</button></div></div>
 </div>
 
 <script>
@@ -988,7 +1004,7 @@ const YaUI = (() => {
       const dirs = items.filter(i => i.type === 'dir').sort((a, b) => cmpName(a.name, b.name));
       const imgs = items.filter(i => i.type === 'file' && (i.media_type === 'image' || IMG_RE.test(i.name))).length;
       ul.innerHTML = (dirs.length ? '' : '<li class="hint">Подпапок нет</li>') +
-        dirs.map(d => `<li data-p="${esc(d.path)}">📁 ${esc(d.name)}</li>`).join('') +
+        dirs.map(d => `<li data-p="${esc(d.path)}"><svg class="ic"><use href="#i-folder"/></svg> ${esc(d.name)}</li>`).join('') +
         `<li class="hint">Фото в этой папке (без подпапок): ${imgs}</li>`;
       ul.querySelectorAll('[data-p]').forEach(li => li.onclick = () => browse(li.dataset.p));
     } catch (e) { ul.innerHTML = `<li class="err">${esc(e.message)}</li>`; if (!YA.token) render(); }
@@ -1169,14 +1185,14 @@ function renderNode(s, node, depth, i) {
   const row = document.createElement('div');
   row.className = 'node' + (isSel ? ' sel' : '') + (!own || blocked ? ' off' : '');
   row.style.paddingLeft = (4 + depth * 16) + 'px';
-  const tag = !isRoot ? '' : s.kind === 'saf' ? `<span class="tag" title="Папка устройства (Android)">📱</span>` : s.kind === 'yadisk' ? `<span class="tag ${YA.token ? '' : 'warn'}" title="Яндекс.Диск: ${esc(s.path)}">${YA.token ? '☁ Я.Диск' : '☁ нет входа'}</span>`
+  const tag = !isRoot ? '' : s.kind === 'saf' ? `<span class="tag" title="Папка устройства (Android)"><svg class="ic"><use href="#i-phone"/></svg></span>` : s.kind === 'yadisk' ? `<span class="tag ${YA.token ? '' : 'warn'}" title="Яндекс.Диск: ${esc(s.path)}">${YA.token ? '☁ Я.Диск' : '☁ нет входа'}</span>`
     : s.kind === 'files' ? '<span class="tag" title="Доступ только до перезагрузки страницы">сеанс</span>'
     : s.perm !== 'granted' ? '<span class="tag warn">нет доступа</span>' : '';
   row.innerHTML = `<button class="tw" ${leaf ? 'disabled' : ''} title="Подпапки">${leaf ? '' : open ? '▾' : '▸'}</button>
     <input type="checkbox" ${own && !blocked ? 'checked' : ''} title="Учитывать в слайд-шоу и на карте">
-    <span class="name" title="${esc(node.path ? s.name + '/' + node.path : s.name)} — щёлкните, чтобы выбрать">${isRoot ? '📁' : '📂'} ${esc(node.name)}</span>${tag}
+    <span class="name" title="${esc(node.path ? s.name + '/' + node.path : s.name)} — щёлкните, чтобы выбрать"><span class="fi"><svg class="ic"><use href="#i-folder"/></svg></span> ${esc(node.name)}</span>${tag}
     ${isSel ? '<button data-a="only" title="Отметить только эту папку (с подпапками), остальные снять">◉ только эта</button><button data-a="play" title="Слайд-шоу только по этой папке">▶</button>' : ''}
-    ${isRoot && s.perm !== 'granted' ? '<button data-a="grant" title="Разрешить чтение">🔓</button>' : ''}
+    ${isRoot && s.perm !== 'granted' ? '<button data-a="grant" title="Разрешить чтение"><svg class="ic"><use href="#i-unlock"/></svg></button>' : ''}
     ${isRoot ? `<button data-a="up" title="Выше">↑</button><button data-a="down" title="Ниже">↓</button>
     <button data-a="del" title="Убрать из списка (файлы не трогаются)">✕</button>` : ''}`;
   const cb = row.querySelector('input');
@@ -1309,7 +1325,7 @@ $('dirInput').onchange = (e) => {
 };
 $('grantAll').onclick = async () => {
   // Каждый запрос требует жеста пользователя; Chrome обычно позволяет несколько подряд,
-  // а оставшиеся можно разрешить кнопкой 🔓 у конкретной папки.
+  // а оставшиеся можно разрешить кнопкой с замком у конкретной папки.
   for (const s of sources) if (s.perm !== 'granted') { if (!(await grant(s))) break; }
   renderSources();
 };
@@ -1484,7 +1500,7 @@ async function collectFresh(scope) {
   } else jobs = sources.filter(s => s.enabled).map(s => ({ src: s, opt: {} }));
   if (!jobs.length) { notice('Добавьте и отметьте хотя бы одну папку.'); return null; }
   for (const { src } of jobs) {
-    if (src.perm !== 'granted' && !(await grant(src))) { renderSources(); notice(`Нет доступа к «${src.name}». Нажмите 🔓 рядом с папкой.`, true); return null; }
+    if (src.perm !== 'granted' && !(await grant(src))) { renderSources(); notice(`Нет доступа к «${src.name}». Нажмите значок замка рядом с папкой.`, true); return null; }
   }
   renderSources();
   let all = [], base = 0;
@@ -2512,7 +2528,7 @@ const Gallery = (() => {
       const g = gpsMem.get(e.key);
       const vd = isVideo(e) ? `<span class="vb">▶ ${fmtDur((metaMem.get(e.key) || {}).dur)}</span>` : RAW_RE.test(e.name) ? '<span class="rb">RAW</span>' : '';
       t.innerHTML = `<img alt="" referrerpolicy="no-referrer">${vd}<span class="nm">${esc(e.name)}</span><button class="fav${Fav.has(e) ? ' on' : ''}" title="Избранное (L), оценка — в режиме оценки или клавишами 1–5 в просмотре">${favLabel(e)}</button>` +
-        (g ? '<button class="geo" title="Показать на карте">📍</button>' : '');
+        (g ? '<button class="geo" title="Показать на карте"><svg class="ic"><use href="#i-pin"/></svg></button>' : '');
       frag.appendChild(t);
     });
     inner.appendChild(frag); el.hidden = false; grid.scrollTop = 0;
@@ -3034,11 +3050,11 @@ const Show = (() => {
       const n = nearestUnseen(here, walk.seen);
       if (!n) { flash('Все фото на карте уже пройдены'); return; }
       walk.path.push(n.entry); walk.seen.add(n.entry.key);
-      target = n.entry; note = `🗺 рядом: ${fmtKm(n.d)} · шаг ${walk.path.length - 1} по карте`;
+      target = n.entry; note = `→ рядом: ${fmtKm(n.d)} · шаг ${walk.path.length - 1} по карте`;
     } else {
       if (walk.path.length < 2) { flash('Это начало пути по карте (→ — к ближайшему фото)'); return; }
       walk.path.pop(); target = walk.path[walk.path.length - 1];
-      note = walk.path.length > 1 ? `🗺 назад · шаг ${walk.path.length - 1} по карте` : '🗺 начало пути по карте';
+      note = walk.path.length > 1 ? `← назад · шаг ${walk.path.length - 1} по карте` : 'начало пути по карте';
     }
     const inList = list.findIndex(x => x.key === target.key);
     cnt.pos = inList >= 0 ? [inList + 1, list.length] : null;
@@ -3476,8 +3492,8 @@ const MapView = (() => {
   function popupHtml(p) {
     return `<img alt=""><b>${esc(p.entry.name)}</b>
       <div class="p">${esc(p.entry.path)}</div>
-      <div class="p">${p.date ? '📅 ' + esc(fmtExifDate(p.date)) + ' · ' : ''}${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}</div>
-      <div class="row"><button data-a="open">🔍 Открыть</button><button data-a="show">▶ Слайд-шоу отсюда</button>
+      <div class="p">${p.date ? '<svg class="ic"><use href="#i-cal"/></svg> ' + esc(fmtExifDate(p.date)) + ' · ' : ''}${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}</div>
+      <div class="row"><button data-a="open"><svg class="ic"><use href="#i-search"/></svg> Открыть</button><button data-a="show">▶ Слайд-шоу отсюда</button>
         <button data-a="fav" title="Избранное">${favLabel(p.entry)}</button></div>`;
   }
   function openPopup(i) {
@@ -3625,7 +3641,7 @@ const Pane = (() => {
   function open(kind) {
     cur = kind; const b = document.body.classList;
     b.add('pane'); b.toggle('pane-dirs', kind === 'dirs'); b.toggle('pane-set', kind === 'set');
-    $('paneTitle').textContent = kind === 'dirs' ? '📁 Папки' : '⚙ Настройки';
+    $('paneTitle').innerHTML = kind === 'dirs' ? '<svg class="ic"><use href="#i-folder"/></svg> Папки' : '<svg class="ic"><use href="#i-opts"/></svg> Настройки';
     document.querySelector('aside').scrollTop = 0;
     if (TV) setTimeout(() => $('paneDone').focus(), 50);
   }
