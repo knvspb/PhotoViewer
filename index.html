@@ -452,7 +452,7 @@
 <aside>
   <header class="top">
     <h1>letsseetheworld <span style="font-weight:500">PhotoViewer</span></h1>
-    <span id="ver" class="hint" title="Версия страницы. Если после обновления на GitHub она старая — Ctrl+F5">v2026-12-07.4</span>
+    <span id="ver" class="hint" title="Версия страницы. Если после обновления на GitHub она старая — Ctrl+F5">v2026-12-07.5</span>
   </header>
 
   <div id="paneHead"><b id="paneTitle"></b><span class="grow"></span><button id="paneDone" class="primary">✓ Готово</button></div>
@@ -2702,8 +2702,13 @@ const Show = (() => {
     } else {
       stopVideo();
       const next = imgs[cur ^ 1], prev = imgs[cur];
+      // показываем запасной <img> только когда новый кадр в нём уже декодирован: иначе на мгновение
+      // (на телефоне с крупными фото — заметно) виден кадр, который был в нём раньше, — «не та фотография»
+      next.classList.remove('on'); next.src = r.url;
+      try { await next.decode(); } catch (err) {}
+      if (my !== token) return null;
       shown = e; dims = { w: r.w, h: r.h }; curR = r; resetZoom(); applyT(next);
-      next.src = r.url; next.classList.add('on'); prev.classList.remove('on'); cur ^= 1;
+      next.classList.add('on'); prev.classList.remove('on'); cur ^= 1;
     }
     capS = { path: e.path, date: '', note, extra: '' }; paintCap();
     if (showCap) {
