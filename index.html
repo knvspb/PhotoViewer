@@ -233,7 +233,7 @@
   #show.open { display: block; }
   #show.cursor { cursor: default; }
   #show img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0;
-              transition: opacity var(--fade, .6s) ease; transform-origin: 50% 50%; }
+              transition: opacity var(--fade, .6s) ease; transform-origin: 50% 50%; will-change: opacity; }
   #show.zoomed, #show.zoomed.cursor { cursor: grab; }
   #show.dragging, #show.dragging.cursor { cursor: grabbing; }
   #show img.on { opacity: 1; }
@@ -244,6 +244,10 @@
   /* пометка RAW — чёрно-белая, полупрозрачная */
   .tile .rb, .ph .rb { position: absolute; left: 4px; bottom: 4px; padding: 0 5px; border-radius: 4px; background: rgba(0,0,0,.45); color: rgba(255,255,255,.85);
                        border: 1px solid rgba(255,255,255,.4); font: 700 11px/16px system-ui, sans-serif; letter-spacing: .04em; pointer-events: none; }
+  .tile .db, .ph .db { position: absolute; right: 4px; bottom: 4px; display: flex; align-items: center; gap: 2px; padding: 1px 5px 1px 3px; border-radius: 4px;
+                       background: rgba(0,0,0,.6); color: #fff; font: 600 11px/16px system-ui, sans-serif; pointer-events: none; }
+  .tile .db .ic, .ph .db .ic { width: 13px; height: 13px; stroke-width: 2.2; }
+  .ph .db { right: 2px; bottom: 2px; padding: 0 3px 0 2px; font-size: 9px; line-height: 12px; } .ph .db .ic { width: 10px; height: 10px; }
   .ph .rb { left: 2px; bottom: 2px; font-size: 9px; line-height: 12px; padding: 0 3px; }
   #cap { position: absolute; left: 16px; bottom: 14px; right: 16px; color: #fff; font-size: 14px;
          text-shadow: 0 1px 3px #000, 0 0 8px #000; pointer-events: none; white-space: pre-line; }
@@ -485,7 +489,7 @@
   <symbol id="i-zin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8 12h8M12 8v8"/></symbol>
   <symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></symbol>
   <symbol id="i-ul" viewBox="0 0 24 24"><path d="M12 16V5M7 9.5l5-5 5 5M5 20h14"/></symbol>
-  <symbol id="i-layers" viewBox="0 0 24 24"><rect x="7.5" y="3.5" width="13" height="10" rx="2"/><path d="M4.5 8v9a2.5 2.5 0 0 0 2.5 2.5h10"/></symbol>
+  <symbol id="i-dup" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="12" height="12" rx="2.2"/><path d="M15.5 8.5V5.7a2.2 2.2 0 0 0-2.2-2.2H5.7a2.2 2.2 0 0 0-2.2 2.2v7.6a2.2 2.2 0 0 0 2.2 2.2h2.8"/></symbol>
   <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></symbol>
   <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18.5a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.5 1.6A3.8 3.8 0 0 1 17.5 18.5z"/></symbol>
   <symbol id="i-sq" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/></symbol>
@@ -502,7 +506,7 @@
 <aside>
   <header class="top">
     <h1>letsseetheworld <span style="font-weight:500">PhotoViewer</span></h1>
-    <span id="ver" class="hint" title="Версия страницы. Если после обновления на GitHub она старая — Ctrl+F5">v2026-12-08.3</span>
+    <span id="ver" class="hint" title="Версия страницы. Если после обновления на GitHub она старая — Ctrl+F5">v2026-12-08.4</span>
   </header>
 
   <div id="paneHead"><b id="paneTitle"></b><span class="grow"></span><button id="paneDone" class="primary"><svg class="ic"><use href="#i-check"/></svg> Готово</button></div>
@@ -784,6 +788,7 @@
 /* ============================ утилиты ============================ */
 const $ = (id) => document.getElementById(id);
 const ICON = (n) => `<svg class="ic"><use href="#i-${n}"/></svg>`;   // значок из спрайта в начале <body>
+const dupBadge = (e) => { const x = e && !isVideo(e) && Similar.known(e); return x ? `<span class="db" title="Серия из ${x.members.length} похожих кадров">${ICON('dup')}${x.members.length}</span>` : ''; };
 const starIcons = (t) => esc(t).replace(/★/g, ICON('starf')).replace(/^▶/, ICON('play')).replace(/^✓/, ICON('check'));   // текст с ★/▶/✓ → значки
 const RAW_RE = /\.(cr2|cr3|crw|nef|nrw|arw|srf|sr2|dng|raf|orf|rw2|rwl|pef|srw|x3f|3fr|fff|iiq|erf|kdc|mrw|mos|mef|gpr)$/i;
 const VIDEO_RE = /\.(mp4|mov|m4v|3gp|webm|mkv)$/i;
@@ -1779,6 +1784,7 @@ const Similar = (() => {
     picked.sort((p1, p2) => p1[0] - p2[0]);
     const res = { thr: T, pv: pickVer, rep, uniques: picked.map(x => x[1]), series: nSeries };
     groups.set(list, res); flush();
+    if (nSeries) document.dispatchEvent(new Event('simready'));   // значки серий на карте и в галерее
     return res;
   }
   // Серия похожих для одного кадра: из уже посчитанных наборов или по соседям в списке pool (±12 кадров)
@@ -1804,6 +1810,8 @@ const Similar = (() => {
   }
   return {
     prepare, seriesOf, pick,
+    // серия кадра, если она уже посчитана (без ожидания) — для значков на карте и в галерее
+    known(e) { const x = seriesMem.get(e.key); return x && x.thr === thr() && x.pv === pickVer ? x : null; },
     // сброс посчитанного в памяти (после «Сбросить данные»): следующий анализ перечитает сохранённое или посчитает заново
     reset() { sigMem.clear(); sharpMem.clear(); seriesMem.clear(); solo.clear(); pickVer++; },
     pickKeys: () => [...picks.keys()],
@@ -2517,6 +2525,7 @@ $('favCopy').onclick = async () => {
   progress(null);
   notice(`Скопировано в «${dir.name}»: ${done}${fail ? `, ошибок: ${fail}` : ''}. Если имена совпадали — добавлен номер «(2)».`, !!fail);
 };
+document.addEventListener('simready', () => document.querySelectorAll('.tile').forEach(t => { if (t.querySelector('.db')) return; const b = dupBadge(Gallery.entry(+t.dataset.i)); if (b) t.querySelector('.nm').insertAdjacentHTML('beforebegin', b); }));
 function renderFavMarks() { document.querySelectorAll('.tile').forEach(t => { const b = t.querySelector('.fav'), e = Gallery.entry(+t.dataset.i); if (b && e) { b.classList.toggle('on', Fav.has(e)); b.innerHTML = favLabel(e); } }); }
 
 /* ============================ город по геометке (OpenStreetMap Nominatim) ============================ */
@@ -2553,11 +2562,13 @@ function fmtDateRu(s) { const m = (s || '').match(/^(\d{4}):(\d{2}):(\d{2})/); r
 /* Фото намного больше экрана заранее уменьшаем до размера экрана: меньше памяти (ТВ!) и нет артефактов
    масштабирования огромных картинок. Оригинал подставляется при увеличении (Ctrl+колесо). */
 async function fitForScreen(blob) {
-  const lim = Math.round(Math.max(screen.width, screen.height) * (devicePixelRatio || 1) * 1.25);
+  // ровно под экран (не больше 4096 — предел текстуры на многих телефонах): крупнее GPU режет картинку на тайлы,
+  // и при плавной смене кадров на телефоне видны полосы ещё не отрисованных тайлов
+  const lim = Math.min(4096, Math.round(Math.max(screen.width, screen.height) * (devicePixelRatio || 1)));
   let bmp;
   try { bmp = await createImageBitmap(blob, { imageOrientation: 'from-image' }); } catch (e) { return { blob, scaled: false }; }   // HEIC и т. п. — пусть пробует <img>
   const w = bmp.width, h = bmp.height;
-  if (Math.max(w, h) <= lim * 1.5) { bmp.close && bmp.close(); return { blob, scaled: false, w, h }; }
+  if (Math.max(w, h) <= lim * 1.1) { bmp.close && bmp.close(); return { blob, scaled: false, w, h }; }
   const k = lim / Math.max(w, h), c = document.createElement('canvas');
   c.width = Math.round(w * k); c.height = Math.round(h * k);
   const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(bmp, 0, 0, c.width, c.height); bmp.close && bmp.close();
@@ -2635,7 +2646,7 @@ const Gallery = (() => {
       if (groups) { t.dataset.d = dayOf(e); if (folded.has(t.dataset.d)) t.hidden = true; }
       const g = gpsMem.get(e.key);
       const vd = isVideo(e) ? `<span class="vb">${ICON('play')} ${fmtDur((metaMem.get(e.key) || {}).dur)}</span>` : RAW_RE.test(e.name) ? '<span class="rb">RAW</span>' : '';
-      t.innerHTML = `<img alt="" referrerpolicy="no-referrer">${vd}<span class="nm">${esc(e.name)}</span><button class="fav${Fav.has(e) ? ' on' : ''}" title="Избранное (L), оценка — в режиме оценки или клавишами 1–5 в просмотре">${favLabel(e)}</button>` +
+      t.innerHTML = `<img alt="" referrerpolicy="no-referrer">${vd}${dupBadge(e)}<span class="nm">${esc(e.name)}</span><button class="fav${Fav.has(e) ? ' on' : ''}" title="Избранное (L), оценка — в режиме оценки или клавишами 1–5 в просмотре">${favLabel(e)}</button>` +
         (g ? '<button class="geo" title="Показать на карте"><svg class="ic"><use href="#i-pin"/></svg></button>' : '');
       frag.appendChild(t);
     });
@@ -2840,6 +2851,7 @@ const Show = (() => {
       // (на телефоне с крупными фото — заметно) виден кадр, который был в нём раньше, — «не та фотография»
       next.classList.remove('on'); next.src = r.url;
       try { await next.decode(); } catch (err) {}
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));   // кадр-другой на отрисовку слоя до начала перехода
       if (my !== token) return null;
       shown = e; dims = { w: r.w, h: r.h }; curR = r; resetZoom(); applyT(next);
       next.classList.add('on'); prev.classList.remove('on'); cur ^= 1;
@@ -3051,7 +3063,7 @@ const Show = (() => {
   function paintSim() {
     const e = shown, info = simInfo; if (!e || !info) return;
     const k = info.members.findIndex(x => x.key === e.key), best = info.best === e.key;
-    $('simBadge').innerHTML = `${ICON('layers')} похожие ${k + 1} / ${info.members.length}` + (best ? (info.picked ? ` · ${ICON('check')} выбран` : ' · самый резкий') : '');
+    $('simBadge').innerHTML = `${ICON('dup')} похожие ${k + 1} / ${info.members.length}` + (best ? (info.picked ? ` · ${ICON('check')} выбран` : ' · самый резкий') : '');
     $('simBadge').classList.add('on');
     if (!simOpen) return;
     $('ssTitle').textContent = `Серия из ${info.members.length} похожих кадров — выберите лучший`;
@@ -3118,6 +3130,12 @@ const Show = (() => {
   }
   // Шаг по порядку показа. После прогулки по карте — от текущего фото, если оно есть в наборе
   function step(d) {
+    // открыта лента похожих — листаем кадры этой серии; дошли до края — закрываем ленту и идём дальше по показу
+    if (simOpen && simInfo && shown) {
+      const ms = simInfo.members, k = ms.findIndex(x => x.key === shown.key);
+      if (k >= 0 && k + d >= 0 && k + d < ms.length) { goMember(ms[k + d]); return; }
+      toggleStrip(false);
+    }
     // после прогулки по карте (←/→) — продолжаем от показанного фото; иначе от текущей позиции
     // (пока новый кадр грузится, на экране ещё старый — без этого быстрые нажатия «терялись»)
     if (walk && shown && list[idx] !== shown) {
@@ -3570,7 +3588,7 @@ const MapView = (() => {
       } else {
         el.className = 'ph'; el.style.width = el.style.height = size + 'px';
         el.innerHTML = '<img alt="" referrerpolicy="no-referrer">' + (isVideo(points[pr.i].entry) ? `<span class="vb">${ICON('play')}</span>` : '') +
-          (RAW_RE.test(points[pr.i].entry.name) ? '<span class="rb">RAW</span>' : ''); el.title = points[pr.i].entry.path;
+          (RAW_RE.test(points[pr.i].entry.name) ? '<span class="rb">RAW</span>' : '') + dupBadge(points[pr.i].entry); el.title = points[pr.i].entry.path; el.dataset.i = pr.i;
         fillThumb(el, pr.i);
       }
       el.style.zIndex = Math.round((90 - lat) * 1000);       // южнее — выше (как в Leaflet), без хаотичного перекрытия
@@ -3581,6 +3599,10 @@ const MapView = (() => {
     for (const [id, m] of markers) if (!seen.has(id)) { m.remove(); markers.delete(id); }
   }
   map.on('render', sync);
+  document.addEventListener('simready', () => {        // серии посчитаны позже, чем нарисованы маркеры — дорисовываем значки
+    for (const m of markers.values()) { const el = m.getElement(); if (!el.classList.contains('ph') || el.dataset.i == null || el.querySelector('.db')) continue;
+      const b = dupBadge((points[+el.dataset.i] || {}).entry); if (b) el.insertAdjacentHTML('beforeend', b); }
+  });
 
   async function clusterClick(pr, coords) {
     const src = map.getSource('photos');
@@ -3590,7 +3612,7 @@ const MapView = (() => {
     const leaves = await src.getClusterLeaves(pr.cluster_id, 300, 0);
     const box = document.createElement('div'); box.className = 'gal';
     box.innerHTML = `<div class="row"><b class="grow">${pr.point_count} фото в этой точке</b><button data-a="gal">${ICON('grid')} В галерее</button></div><div class="grid">` +
-      leaves.map(l => `<div class="ph" data-i="${l.properties.i}" title="${esc(points[l.properties.i].entry.path)}"><img alt=""></div>`).join('') + '</div>';
+      leaves.map(l => `<div class="ph" data-i="${l.properties.i}" title="${esc(points[l.properties.i].entry.path)}"><img alt="">${dupBadge(points[l.properties.i].entry)}</div>`).join('') + '</div>';
     box.querySelectorAll('[data-i]').forEach(el => { fillThumb(el, +el.dataset.i); el.onclick = () => openPopup(+el.dataset.i); });
     box.querySelector('[data-a=gal]').onclick = () => Gallery.open(leaves.map(l => l.properties.i).sort((x, y) => x - y).map(i => points[i].entry), `${pr.point_count} фото в одной точке`);
     if (popup) popup.remove();
@@ -3598,7 +3620,8 @@ const MapView = (() => {
   }
 
   function popupHtml(p) {
-    return `<img alt=""><b>${esc(p.entry.name)}</b>
+    const sx = !isVideo(p.entry) && Similar.known(p.entry);
+    return `<img alt=""><b>${esc(p.entry.name)}</b>${sx ? `<div class="p">${ICON('dup')} серия из ${sx.members.length} похожих кадров${sx.best === p.entry.key ? (sx.picked ? ' · выбран' : ' · самый резкий') : ''}</div>` : ''}
       <div class="p">${esc(p.entry.path)}</div>
       <div class="p">${p.date ? '<svg class="ic"><use href="#i-cal"/></svg> ' + esc(fmtExifDate(p.date)) + ' · ' : ''}${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}</div>
       <div class="row"><button data-a="open"><svg class="ic"><use href="#i-search"/></svg> Открыть</button><button data-a="show">${ICON('play')} Слайд-шоу отсюда</button>
