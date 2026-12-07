@@ -474,7 +474,7 @@
 <aside>
   <header class="top">
     <h1>letsseetheworld <span style="font-weight:500">PhotoViewer</span></h1>
-    <span id="ver" class="hint" title="Версия страницы. Если после обновления на GitHub она старая — Ctrl+F5">v2026-12-07.9</span>
+    <span id="ver" class="hint" title="Версия страницы. Если после обновления на GitHub она старая — Ctrl+F5">v2026-12-08.1</span>
   </header>
 
   <div id="paneHead"><b id="paneTitle"></b><span class="grow"></span><button id="paneDone" class="primary">✓ Готово</button></div>
@@ -1609,14 +1609,42 @@ const Similar = (() => {
   const ncc = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s / a.length; };
   // ползунок 4…20 → порог корреляции 0.97 (почти одинаковые) … 0.81 (просто похожие)
   const thr = () => 0.97 - (+$('simThr').value - 4) * 0.01;
-  async function statKey(e, pre) {
-    try { const st = e.cloud ? { size: e.cloud.size, lastModified: e.cloud.mtime } : e.saf ? { size: e.saf.size, lastModified: e.saf.mtime } : await e.getFile(); return `${pre}|${e.key}|${st.size}|${st.lastModified}`; }
-    catch (err) { return null; }
+  // Подпись и резкость хранятся в IndexedDB (ключ — файл + размер + дата изменения: изменился файл — пересчёт).
+  // Перед анализом набора всё сохранённое читается ОДНИМ пакетом (а не запросом на каждое фото), новое пишется пачками.
+  const stMem = new Map();          // key -> '|key|size|mtime' (чтобы не открывать файл повторно ради размера и даты)
+  const stats = { cached: 0, computed: 0 };
+  async function statSuf(e) {
+    if (stMem.has(e.key)) return stMem.get(e.key);
+    let v = null;
+    try { const st = e.cloud ? { size: e.cloud.size, lastModified: e.cloud.mtime } : e.saf ? { size: e.saf.size, lastModified: e.saf.mtime } : await e.getFile(); v = `|${e.key}|${st.size}|${st.lastModified}`; }
+    catch (err) { v = null; }
+    stMem.set(e.key, v); return v;
+  }
+  async function statKey(e, pre) { const sfx = await statSuf(e); return sfx ? pre + sfx : null; }
+  let pend = [];
+  function save(k, v) { pend.push([k, v]); if (pend.length >= 100) flush(); }
+  function flush() { if (!pend.length) return; const b = pend; pend = []; DB.putMany('meta', b).catch(() => {}); }
+  async function preload(photos, onProgress) {
+    const need = photos.filter(e => !sigMem.has(e.key) || !sharpMem.has(e.key));
+    if (!need.length) return;
+    let next = 0, done = 0;
+    await Promise.all(Array.from({ length: 8 }, async () => {
+      while (next < need.length) { await statSuf(need[next++]); if (++done % 200 === 0) onProgress && onProgress(`Похожие: проверка файлов ${done} / ${need.length}`); }
+    }));
+    for (let i = 0; i < need.length; i += 1000) {
+      const part = need.slice(i, i + 1000).filter(e => stMem.get(e.key));
+      const keys = part.flatMap(e => ['sg2' + stMem.get(e.key), 'sh' + stMem.get(e.key)]);
+      const vals = await DB.getMany('meta', keys).catch(() => []);
+      part.forEach((e, j) => {
+        const sg = vals[2 * j], sh = vals[2 * j + 1];
+        if (sg && !sigMem.has(e.key)) { sigMem.set(e.key, sg); stats.cached++; }
+        if (sh != null && !sharpMem.has(e.key)) sharpMem.set(e.key, sh);
+      });
+    }
   }
   async function sigOf(e) {
     if (sigMem.has(e.key)) return sigMem.get(e.key);
     const ck = await statKey(e, 'sg2');
-    const c0 = ck && await DB.get('meta', ck).catch(() => null); if (c0) { sigMem.set(e.key, c0); return c0; }
     const url = await Thumbs.get(e);
     if (!url) { sigMem.set(e.key, null); return null; }
     const bmp = await createImageBitmap(await (await fetch(url)).blob());
@@ -1626,14 +1654,13 @@ const Similar = (() => {
     let m = 0; for (let i = 0; i < 256; i++) { v[i] = d[i * 4] * 0.299 + d[i * 4 + 1] * 0.587 + d[i * 4 + 2] * 0.114; m += v[i]; }
     m /= 256; let sd = 0; for (let i = 0; i < 256; i++) { v[i] -= m; sd += v[i] * v[i]; }
     sd = Math.sqrt(sd / 256) || 1; for (let i = 0; i < 256; i++) v[i] = +(v[i] / sd).toFixed(3);
-    const sg = { v };
-    sigMem.set(e.key, sg); if (ck) DB.put('meta', sg, ck).catch(() => {});
+    const sg = { v }; stats.computed++;
+    sigMem.set(e.key, sg); if (ck) save(ck, sg);
     return sg;
   }
   async function sharpOf(e) {
     if (sharpMem.has(e.key)) return sharpMem.get(e.key);
     const ck = await statKey(e, 'sh');
-    const c0 = ck && await DB.get('meta', ck).catch(() => null); if (c0 != null) { sharpMem.set(e.key, c0); return c0; }
     let val = 0;
     try {
       const f = await e.getFile(), src = RAW_RE.test(f.name) ? await displayBlob(f) : f;
@@ -1646,7 +1673,7 @@ const Similar = (() => {
       for (let y = 1; y < H - 1; y += 1) for (let x = 1; x < W - 1; x += 1) { const t = 4 * L(x, y) - L(x - 1, y) - L(x + 1, y) - L(x, y - 1) - L(x, y + 1); s1 += t; s2 += t * t; n++; }
       val = s2 / n - (s1 / n) ** 2;
     } catch (err) { val = 0; }        // облако без скачивания и т. п. — резкость неизвестна
-    sharpMem.set(e.key, val); if (ck) DB.put('meta', val, ck).catch(() => {});
+    sharpMem.set(e.key, val); if (ck) save(ck, val);
     return val;
   }
   const tsec = (d) => { const m = /^(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d):(\d\d)/.exec(d || ''); return m ? Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6]) / 1000 : null; };
@@ -1655,9 +1682,12 @@ const Similar = (() => {
     if (g0 && g0.thr === T && g0.pv === pickVer) return g0;
     await ensureMeta(list, (d, n) => onProgress && onProgress(`Чтение дат: ${d} / ${n}`));
     const photos = list.filter(e => !isVideo(e));
+    await preload(photos, onProgress);                         // всё, что уже посчитано раньше, — из памяти устройства
+    const fresh = photos.filter(e => !sigMem.has(e.key));
+    if (photos.length > 20) onProgress && onProgress(fresh.length ? `Похожие: из памяти ${photos.length - fresh.length}, считаю ${fresh.length}` : `Похожие: все ${photos.length} — из памяти`);
     let next = 0, done = 0;
     await Promise.all(Array.from({ length: 4 }, async () => {
-      while (next < photos.length) { const e = photos[next++]; try { await sigOf(e); } catch (err) { sigMem.set(e.key, null); } if (++done % 10 === 0 || done === photos.length) onProgress && onProgress(`Анализ похожих кадров: ${done} / ${photos.length}`); }
+      while (next < fresh.length) { const e = fresh[next++]; try { await sigOf(e); } catch (err) { sigMem.set(e.key, null); } if (++done % 10 === 0 || done === fresh.length) onProgress && onProgress(`Анализ похожих кадров: ${done} / ${fresh.length}`); }
     }));
     // кадры по времени съёмки (без даты — в порядке списка, после датированных)
     const idx = list.map((e, i) => ({ e, i, t: tsec((metaMem.get(e.key) || {}).date) }));
@@ -1698,7 +1728,7 @@ const Similar = (() => {
     // (иначе, например, выбранный RAW из папки «RAW» уезжал бы в конец, и порядок выглядел бы перемешанным)
     picked.sort((p1, p2) => p1[0] - p2[0]);
     const res = { thr: T, pv: pickVer, rep, uniques: picked.map(x => x[1]), series: nSeries };
-    groups.set(list, res);
+    groups.set(list, res); flush();
     return res;
   }
   // Серия похожих для одного кадра: из уже посчитанных наборов или по соседям в списке pool (±12 кадров)
@@ -1726,7 +1756,7 @@ const Similar = (() => {
     uniques: (list) => (groups.get(list) || { uniques: list }).uniques,
     repOf: (list, key) => ((groups.get(list) || {}).rep || new Map()).get(key) || key,
     info: (list) => groups.get(list),
-    _ncc: ncc, _sig: (e) => sigMem.get(e.key),
+    _ncc: ncc, _sig: (e) => sigMem.get(e.key), _stats: stats,
   };
 })();
 $('simThr').addEventListener('input', () => { $('simVal').textContent = +$('simThr').value <= 7 ? 'почти одинаковые' : +$('simThr').value >= 16 ? 'просто похожие' : 'средне'; });
