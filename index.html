@@ -452,7 +452,7 @@
 <aside>
   <header class="top">
     <h1>letsseetheworld <span style="font-weight:500">PhotoViewer</span></h1>
-    <span id="ver" class="hint" title="Версия страницы. Если после обновления на GitHub она старая — Ctrl+F5">v2026-12-07.3</span>
+    <span id="ver" class="hint" title="Версия страницы. Если после обновления на GitHub она старая — Ctrl+F5">v2026-12-07.4</span>
   </header>
 
   <div id="paneHead"><b id="paneTitle"></b><span class="grow"></span><button id="paneDone" class="primary">✓ Готово</button></div>
@@ -3390,13 +3390,17 @@ const MapView = (() => {
   function setSelMode(on) {
     selMode = on; selBtn && selBtn.classList.toggle('on', on);
     map.getCanvas().style.cursor = on ? 'crosshair' : '';
+    map.getCanvasContainer().style.touchAction = on ? 'none' : '';     // палец рисует рамку, а не двигает страницу
     on ? map.dragPan.disable() : map.dragPan.enable();
+    if (on) { map.touchZoomRotate.disable(); status('Проведите пальцем или мышью — рамка области (Esc или ▭ — отмена)'); }
+    else { map.touchZoomRotate.enable(); map.getCanvasContainer().querySelectorAll('.selbox').forEach(b => b.remove()); }   // никаких «забытых» рамок
   }
   (() => {
     const cont = map.getCanvasContainer(); let p0 = null, box = null;
     const pos = (e) => { const r = cont.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
     cont.addEventListener('pointerdown', (e) => {
-      if (!selMode || e.button !== 0) return;
+      if (!selMode || e.button !== 0 || !e.isPrimary) return;
+      if (box) box.remove();
       p0 = pos(e); box = document.createElement('div'); box.className = 'selbox'; cont.appendChild(box);
       cont.setPointerCapture(e.pointerId); e.preventDefault();
     });
@@ -3414,6 +3418,8 @@ const MapView = (() => {
       if (!sel.length) { notice('В выделенной области нет фото.'); return; }
       Gallery.open(sel, 'Область на карте');
     });
+    // касание прервано (второй палец, системный жест) — рамку убираем, режим выключаем
+    cont.addEventListener('pointercancel', () => { if (box) { box.remove(); box = null; } if (selMode) setSelMode(false); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && selMode) { if (box) { box.remove(); box = null; } setSelMode(false); } });
   })();
 
