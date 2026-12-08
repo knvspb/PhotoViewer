@@ -232,6 +232,14 @@
   #show #showPanel { max-height: calc((100vh - 16px) / var(--ui) - 52px); overflow-y: auto; }   /* отступ сверху тоже масштабируется */
   #show.open { display: block; }
   #show.cursor { cursor: default; }
+  /* «думаю»: появляется, только если открытие/переключение затянулось (> ¼ с) */
+  #busy { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 9000; display: none; align-items: center; gap: 10px;
+          padding: 12px 18px; border-radius: 26px; background: rgba(20,20,24,.82); color: #fff; font: 14px/1.3 system-ui, sans-serif;
+          box-shadow: 0 4px 18px rgba(0,0,0,.35); pointer-events: none; max-width: 80vw; }
+  #busy.on { display: flex; }
+  #busy .spin { width: 22px; height: 22px; flex: none; border-radius: 50%; border: 3px solid rgba(255,255,255,.25); border-top-color: #fff; animation: busySpin .8s linear infinite; }
+  #busyT:empty { display: none; }
+  @keyframes busySpin { to { transform: rotate(360deg); } }
   #show img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0;
               transition: opacity var(--fade, .6s) ease; transform-origin: 50% 50%; will-change: opacity; }
   #show.zoomed, #show.zoomed.cursor { cursor: grab; }
@@ -327,6 +335,8 @@
   .mbox { background: var(--panel); color: var(--text); border-radius: 12px; padding: 14px 16px; width: min(460px, 100%); max-height: 90vh; overflow: auto;
           box-shadow: 0 10px 40px rgba(0,0,0,.4); }
   .mbox p { margin: 10px 0; }
+  #drTree .dr-r { display: flex; align-items: center; gap: 2px; } #drTree .tw { border: 0; background: none; width: 22px; padding: 0; color: var(--muted); flex: none; }
+  #drTree .opt { display: flex; gap: 6px; align-items: center; padding: 3px 0; } #drTree .opt .hint { font-size: 11px; text-align: right; }
   .mbox input:not([type]) { font: inherit; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--text); }
   .yadirs { list-style: none; margin: 8px 0 0; padding: 0; max-height: 300px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
   .yadirs li { padding: 6px 10px; border-top: 1px solid var(--line); }
@@ -503,10 +513,11 @@
   <symbol id="i-br" viewBox="0 0 24 24"><path d="M6 6l12 12M18 9v9H9"/></symbol>
   <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17v.2"/></symbol>
 </svg>
+<div id="busy" role="status" aria-live="polite"><span class="spin"></span><span id="busyT"></span></div>
 <aside>
   <header class="top">
     <h1>letsseetheworld <span style="font-weight:500">PhotoViewer</span></h1>
-    <span id="ver" class="hint" title="Версия страницы. Если после обновления на GitHub она старая — Ctrl+F5">v2026-12-08.4</span>
+    <span id="ver" class="hint" title="Версия страницы. Если после обновления на GitHub она старая — Ctrl+F5">v2026-12-08.5</span>
   </header>
 
   <div id="paneHead"><b id="paneTitle"></b><span class="grow"></span><button id="paneDone" class="primary"><svg class="ic"><use href="#i-check"/></svg> Готово</button></div>
@@ -542,9 +553,9 @@
     <div class="optHome"><div id="selOpts" class="pOpts"><div class="sp-sub">Выборка</div>
       <div class="orow"><span>Набор</span>
         <div class="seg">
-          <label title="Отмеченные флажками папки"><input type="radio" name="scope" value="checked" checked>Отмеченные</label>
+          <label title="Отмеченные флажками папки"><input type="radio" name="scope" value="checked">Отмеченные</label>
           <label title="Выбранная папка с подпапками (щелчок по имени в дереве)"><input type="radio" name="scope" value="selected">Папка</label>
-          <label title="Фото с геометками в видимой части карты"><input type="radio" name="scope" value="map">Карта</label>
+          <label title="Фото с геометками в видимой части карты"><input type="radio" name="scope" value="map" checked>Карта</label>
           <label title="Все фото всех папок, без учёта флажков"><input type="radio" name="scope" value="all">Все</label>
           <label title="Только отмеченные звёздочкой (избранное)"><input type="radio" name="scope" value="fav"><svg class="ic"><use href="#i-starf"/></svg></label>
         </div></div>
@@ -721,7 +732,7 @@
     <div class="card-h">Данные</div>
     <div class="hint">На устройстве сохраняются даты, геометки и камеры из EXIF, отпечатки и резкость для поиска похожих, миниатюры RAW. Они привязаны к пути, размеру и дате файла — сохраняются, какие бы папки ни были отмечены и даже если папку убрать из списка и добавить снова. Пересчитываются только новые или изменённые файлы.</div>
     <div id="dataStat" class="hint" style="margin-top:4px"></div>
-    <button id="dataReset" class="sm" style="margin-top:8px;width:100%">Сбросить данные…</button>
+    <button id="dataReset" class="sm" style="margin-top:8px;width:100%">Сбросить, экспорт, импорт…</button>
   </section>
 
   <div id="foot"><progress id="prog" hidden></progress>
@@ -836,7 +847,20 @@ if (APP) document.body.classList.add('app');
 // Строка состояния внизу: сообщение о последнем действии гаснет само через несколько секунд
 // (пока идёт процесс с полосой прогресса — держим, сообщения при этом всё равно обновляются)
 let statusT = 0;
+// Индикатор «думаю»: Busy.on()/off() парные (вложенные — счётчиком); виден, только если ожидание дольше 250 мс
+const Busy = (() => {
+  let n = 0, t = null;
+  const el = () => $('busy'), tx = (s) => { const b = $('busyT'); if (b) b.textContent = s || ''; };
+  return {
+    on(txt) { n++; if (txt != null) tx(txt); if (n === 1) { clearTimeout(t); t = setTimeout(() => el() && el().classList.add('on'), 250); } },
+    off() { if (n > 0 && --n === 0) { clearTimeout(t); el() && el().classList.remove('on'); tx(''); } },
+    text(txt) { if (n) tx(txt); },
+    get active() { return n > 0; },
+    async wrap(txt, p) { this.on(txt); try { return await (typeof p === 'function' ? p() : p); } finally { this.off(); } },
+  };
+})();
 function status(msg) {
+  Busy.text(msg);
   $('status').textContent = msg || ''; clearTimeout(statusT);
   if (msg) statusT = setTimeout(function fade() {
     if (!$('prog').hidden) { statusT = setTimeout(fade, 2000); return; }
@@ -1508,6 +1532,7 @@ function cmpPaths(a, b) {
 // Кэш списков файлов: сбрасывается при любом изменении папок/отметок/опций
 const listCache = new Map();
 let listVer = 0;
+const collectFlight = new Map();      // ключ набора → { ver, p } — идущий обход папок
 function dropListCache() { listCache.clear(); listVer++; }
 // scope: 'checked' — отмеченные папки; 'all' — всё без учёта отметок; 'selected' — выбранная папка с подпапками
 // cached: взять готовый список, если он есть (для быстрого просмотра); иначе — читать папки заново
@@ -1522,7 +1547,18 @@ async function collect(scope = 'checked', { cached = false, nofilter = false } =
   }
   const ck = scope + '|' + (scope === 'selected' && selected ? selected.srcId + '/' + selected.path : '');
   let raw = cached && listCache.get(ck);
-  if (!raw) { raw = await collectFresh(scope); if (!raw) return null; listCache.set(ck, raw); }
+  if (!raw) {
+    // один обход на набор: одновременные запросы (просмотр в фоне, галерея, карта) ждут тот же обход, а не запускают свой —
+    // иначе два обхода по очереди пишут в строку состояния свои счётчики, и число «скачет»
+    let fl = collectFlight.get(ck);
+    if (!fl || fl.ver !== listVer) {
+      const ver = listVer;
+      fl = { ver, p: collectFresh(scope).finally(() => { if (collectFlight.get(ck) === fl) collectFlight.delete(ck); }) };
+      collectFlight.set(ck, fl);
+    }
+    raw = await fl.p; if (!raw) return null;
+    if (fl.ver === listVer) listCache.set(ck, raw);                // папки не меняли, пока читали
+  }
   if (nofilter) return raw;
   const out = await applyFilter(raw);                             // всегда: хотя бы чтобы отсечь видео, если оно выключено
   if (!out.length) { notice(`Фильтр скрыл все ${raw.length} фото этого набора — проверьте карточку «Фильтр».`); return null; }
@@ -1539,6 +1575,13 @@ async function hideSimilar(list) {
 // Сортировка: по имени (порядок обхода папок) или по дате съёмки из EXIF; фото без даты — всегда в конце
 const sortOpts = () => ({ by: (document.querySelector('input[name=sortBy]:checked') || {}).value || 'name',
                           dir: (document.querySelector('input[name=sortDir]:checked') || {}).value || 'asc' });
+// сортировка готового набора (галерея, участок карты): по имени — явно, а не разворотом (набор может быть не в порядке имён)
+async function sortSet(list) {
+  const { by, dir } = sortOpts();
+  if (by !== 'name') return sortList(list);
+  const s = list.slice().sort((a, b) => a.path.localeCompare(b.path, 'ru', { numeric: true }));
+  return dir === 'desc' ? s.reverse() : s;
+}
 async function sortList(list) {
   const { by, dir } = sortOpts();
   if (by === 'name') return dir === 'desc' ? list.slice().reverse() : list;
@@ -1815,6 +1858,7 @@ const Similar = (() => {
     // сброс посчитанного в памяти (после «Сбросить данные»): следующий анализ перечитает сохранённое или посчитает заново
     reset() { sigMem.clear(); sharpMem.clear(); seriesMem.clear(); solo.clear(); pickVer++; },
     pickKeys: () => [...picks.keys()],
+    addPicks(o) { let n = 0; for (const [k, t] of Object.entries(o)) if (typeof k === 'string' && +t) { picks.set(k, +t); n++; } store('simPick', Object.fromEntries(picks)); pickVer++; return n; },
     dropPicks(keys) { for (const k of keys) picks.delete(k); store('simPick', Object.fromEntries(picks)); pickVer++; },
     uniques: (list) => (groups.get(list) || { uniques: list }).uniques,
     repOf: (list, key) => ((groups.get(list) || {}).rep || new Map()).get(key) || key,
@@ -1862,8 +1906,13 @@ function metaFrom(x) {
 }
 function remember(e, v) { metaMem.set(e.key, v); gpsMem.set(e.key, v.lat != null ? v : null); }
 // Прочитать метаданные для списка (из памяти, кэша или файла). Возвращает { fromCache, read }
+const metaFlight = new Map();          // key → Promise: EXIF этого файла уже читает другой вызов
 async function ensureMeta(list, onProgress) {
-  const todo = list.filter(e => !metaMem.has(e.key));
+  // файлы, которые уже читает параллельный вызов, не читаем второй раз — дожидаемся его в конце
+  const others = [], todo = [];
+  for (const e of list) if (!metaMem.has(e.key)) (metaFlight.has(e.key) ? others : todo).push(e);
+  let release; const mine = new Promise(r => { release = r; });
+  for (const e of todo) metaFlight.set(e.key, mine);
   let next = 0, done = 0, fromCache = 0; const pending = [];
   async function worker() {
     while (next < todo.length) {
@@ -1889,7 +1938,7 @@ async function ensureMeta(list, onProgress) {
           if (pending.length >= 200) await DB.putMany('meta', pending.splice(0)).catch(() => {});
         }
         if (e.twin && (v.lat == null || !v.date || !v.model)) {         // не хватает данных — берём у JPG-двойника
-          if (!metaMem.has(e.twin.key)) await ensureMeta([e.twin]);
+          if (!metaMem.has(e.twin.key) && !metaFlight.has(e.twin.key)) await ensureMeta([e.twin]);   // его уже читает другой поток — не ждём (взаимная блокировка), дополним в конце
           v = mergeTwin(v, metaMem.get(e.twin.key));
         }
         remember(e, v);
@@ -1898,7 +1947,9 @@ async function ensureMeta(list, onProgress) {
       if (onProgress && (done % 25 === 0 || done === todo.length)) onProgress(done, todo.length);
     }
   }
-  await Promise.all(Array.from({ length: 8 }, worker));
+  try { await Promise.all(Array.from({ length: 8 }, worker)); }
+  finally { for (const e of todo) if (metaFlight.get(e.key) === mine) metaFlight.delete(e.key); release(); }
+  if (others.length) await Promise.all([...new Set(others.map(e => metaFlight.get(e.key)).filter(Boolean))]);
   if (pending.length) await DB.putMany('meta', pending).catch(() => {});
   // RAW, прочитанные раньше без двойника (например, открытые в просмотре до поиска), — дополняем данными JPG
   const need = list.filter(e => e.twin && !e.cloud && (metaMem.get(e.key) || {}).lat == null && !(metaMem.get(e.key) || {}).twinChecked);
@@ -2609,7 +2660,8 @@ const Gallery = (() => {
   const folded = new Set();                          // свёрнутые дни (на время сеанса)
   const WD = ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'];
   const dayOf = (e) => ((metaMem.get(e.key) || {}).date || '').slice(0, 10);   // «2024:02:11» или ''
-  async function open(entries, title, keepFav) {
+  const open = (entries, title, keepFav) => Busy.wrap('Открываю галерею…', () => open0(entries, title, keepFav));
+  async function open0(entries, title, keepFav) {
     if (!keepFav) { full = entries; title0 = title; favOnly = false; }
     shownSrc = entries; shownTitle = title;
     const my = ++openTok;
@@ -2678,13 +2730,13 @@ const Gallery = (() => {
     const fb = ev.target.closest('.fav');
     if (fb) { const on = Fav.toggle(e); fb.classList.toggle('on', on); fb.innerHTML = favLabel(e); return; }
     // просмотр: с этой фотографии, листать соседние по всем папкам; Esc вернёт в галерею
-    Show.view(e, list, 'галерея');                     // сразу, по списку галереи — без перечитывания всех папок
+    Show.view(e, list, title0 ? 'галерея · ' + title0 : 'галерея');                     // сразу, по списку галереи — без перечитывания всех папок
   });
   $('gPlay').onclick = async () => {
     const all = list, { mode, n } = modeOpts(), rebuild = () => buildPlaylist(all, mode, n);
-    await preparePlaylist(all, mode, (t) => status(t));
+    await Busy.wrap('Готовлю показ…', preparePlaylist(all, mode, (t) => status(t)));
     lastShowAll = all;
-    Show.start({ list: rebuild(), rebuild: mode === 'order' ? null : rebuild, ...showOptions() });
+    Show.start({ list: rebuild(), rebuild: mode === 'order' ? null : rebuild, ...showOptions(), set: { entries: all, title: title0 || 'галерея' } });
   };
   $('gClose').onclick = close;
   $('gFavOnly').onclick = () => {
@@ -3113,7 +3165,8 @@ const Show = (() => {
     if (i < 0) i = list.length - 1;
     idx = i;
     cnt.pos = [i + 1, list.length]; cnt.all = null; cnt.dir = null;
-    const r = await render(list[i], viewMode ? `Просмотр · ${viewLabel} · ${i + 1} / ${list.length}` : `${i + 1} / ${list.length}`, my);
+    Busy.on('');
+    let r; try { r = await render(list[i], viewMode ? `Просмотр · ${viewLabel} · ${i + 1} / ${list.length}` : `${i + 1} / ${list.length}`, my); } finally { Busy.off(); }
     if (!r) return;
     if (!r.ok) {                    // например HEIC в Chrome или битый файл — пропускаем, но причину показываем
       console.warn('Не удалось показать', list[i].path, r.err || '');
@@ -3220,8 +3273,12 @@ const Show = (() => {
     intervalMs = o.interval * 1000; loop = o.loop;
     if (o.auto !== auto) { auto = o.auto; if (!viewMode) flash(auto ? `Автосмена: ${o.interval} с` : 'Ручное листание: ↑↓, клик, колесо'); }
     const so = JSON.stringify(sortOpts());
-    if (so !== curSort) { curSort = so; if (viewMode) { view(shown || list[idx]); return; } playFromHere(); return; }   // новая сортировка
-    if (!viewMode && scopeNow() !== curScope) { playFromHere(); return; }   // сменили набор — пересобираем с текущего фото
+    if (scopeNow() !== curScope) { ownSet = null; curScope = scopeNow(); if (!viewMode) { playFromHere(); return; } }   // сменили «Набор» — свой набор больше не держим
+    if (so !== curSort) {                                                    // новая сортировка — тот же набор, новый порядок
+      curSort = so;
+      if (viewMode) { const e = shown || list[idx], st = ownSet; if (st) sortSet(st.entries).then(l => { if (open && viewMode) view(e, l, st.title); }); else view(e); return; }
+      playFromHere(); return;
+    }
     if (shown) { showPlace(shown, curR && curR.file, token); counters(shown, token); fillMeta(shown, curR, token); $('rawBadge').classList.toggle('on', RAW_RE.test(shown.name) && $('rawBadgeOn').checked); }
     el.style.setProperty('--fade', o.fade ? '.6s' : '0s');
     if (shown) applyT();                                  // «Альбомные»: вписать / заполнить / растянуть
@@ -3258,7 +3315,9 @@ const Show = (() => {
     resetZoom();
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   }
+  let ownSet = null;                    // свой набор показа (галерея, участок карты): { entries, title } — пока не сменили «Набор»
   async function start(opts) {
+    ownSet = opts.set || null;
     list = opts.list; rebuild = opts.rebuild || null; intervalMs = opts.interval * 1000; loop = opts.loop;
     base = opts.base || lastShowAll.length && lastShowAll || opts.list;
     ({ mode: curMode, sig: curN } = modeOpts());
@@ -3282,7 +3341,7 @@ const Show = (() => {
     viewLabel = pool && pool.length ? (label || 'галерея') : 'отмеченные папки';
     const ready = pool && pool.length ? pool : listCache.get('checked|');
     const go = (all) => { let i = all.findIndex(x => x.key === entry.key); if (i < 0) { all = [entry]; i = 0; }
-      start({ list: all, base: all, startAt: i, view: true, ...showOptions(), loop: true }); };
+      start({ list: all, base: all, startAt: i, view: true, ...showOptions(), loop: true, set: pool && pool.length ? { entries: pool, title: viewLabel } : null }); };
     if (ready) return go(ready);
     go([entry]);
     const all = await collect('checked', { cached: true, nofilter: true }).catch(() => null);
@@ -3299,22 +3358,24 @@ const Show = (() => {
   // ▶ Слайд-шоу с текущего фото (из просмотра) или смена набора на ходу — по текущим настройкам
   async function playFromHere() {
     const e = shown || list[idx]; if (!e) return;
-    const scope = scopeNow();
-    flash('Готовлю набор…');
-    const all = await scopeEntries(scope, true);
-    if (!open) return;
-    if (!all) { flash($('notice').textContent || 'Набор пуст'); return; }
+    const scope = scopeNow(), own = ownSet;
+    Busy.on('Готовлю набор…');
+    let all; try {
+      all = own ? await sortSet(own.entries) : await scopeEntries(scope, true);   // из галереи / участка карты — тот же набор
+      if (!open) return;
+      if (!all) { flash($('notice').textContent || 'Набор пуст'); return; }
+      await preparePlaylist(all, modeOpts().mode, (t) => Busy.text(t));
+    } finally { Busy.off(); }
     const { mode, n } = modeOpts(), inSet = all.some(x => x.key === e.key);
-    await preparePlaylist(all, mode, (t) => flash(t));
     if (!open) return;
-    base = all; lastShowAll = all; curScope = scope; curMode = mode; curN = modeOpts().sig; curSort = JSON.stringify(sortOpts());
+    base = all; lastShowAll = all; curScope = scope; ownSet = own && { entries: all, title: own.title }; curMode = mode; curN = modeOpts().sig; curSort = JSON.stringify(sortOpts());
     list = inSet ? buildFrom(all, mode, n, e.key) : buildPlaylist(all, mode, n);
     const start = inSet && mode === 'order' ? all.findIndex(x => x.key === e.key) : 0;
     rebuild = mode === 'order' ? null : () => buildPlaylist(all, mode, n);
     viewMode = false; el.classList.remove('view'); paused = false; walk = null;
     const o = showOptions(); auto = o.auto; intervalMs = o.interval * 1000; loop = o.loop;
     await display(start);
-    flash(`▶ ${scopeTitle(scope)}${inSet ? '' : ' — этого фото нет в наборе, показ с начала'}${auto ? '' : ' · ручное листание'}`);
+    flash(`▶ ${own ? own.title : scopeTitle(effScope(scope))}${inSet ? '' : ' — этого фото нет в наборе, показ с начала'}${auto ? '' : ' · ручное листание'}`);
   }
   // Прервать показ и перейти к большой карте на текущем фото
   async function toMap() {
@@ -3469,8 +3530,11 @@ function showOptions() {
   };
 }
 const SCOPE_TITLES = { checked: 'Отмеченные папки', all: 'Все папки', map: 'Видимая часть карты', fav: '★ Избранное' };
+// «Карта», пока карта не построена (нет точек), — это отмеченные папки
+const effScope = (scope) => scope === 'map' && !MapView.points.length ? 'checked' : scope;
 async function scopeEntries(scope, cached = false) {
   saveSettings(); notice('');
+  if (scope !== effScope(scope)) { status('Карта ещё не построена — взяты отмеченные папки'); scope = effScope(scope); }
   if (scope === 'map') {
     const all = MapView.visibleEntries();
     if (!all.length) { notice(MapView.points.length ? 'В видимой части карты нет фото — отдалите карту.' : 'Сначала постройте карту: «Найти фото с геометками».'); return null; }
@@ -3484,15 +3548,19 @@ function scopeTitle(scope) {
   return s ? s.name + (selected.path ? '/' + selected.path : '') : 'Выбранная папка';
 }
 async function openGallery(scope) {
-  const all = await scopeEntries(scope); if (!all) return;
+  const all = await Busy.wrap('Читаю список фото…', scopeEntries(scope)); if (!all) return;
   status(`Файлов: ${all.length}`);
-  Gallery.open(all, scopeTitle(scope));
+  Gallery.open(all, scopeTitle(effScope(scope)));
 }
 async function startShow(scope) {
-  const all = await scopeEntries(scope); if (!all) return;
+  Busy.on('Готовлю показ…');
+  let all; try {
+  all = await scopeEntries(scope); if (!all) return;
   lastShowAll = all;
   const { mode, n } = modeOpts();
   await preparePlaylist(all, mode, (t) => status(t));
+  } finally { Busy.off(); }
+  const { mode, n } = modeOpts();
 
   const rebuild = () => buildPlaylist(all, mode, n);
   const list = rebuild();
@@ -3635,7 +3703,7 @@ const MapView = (() => {
     let url = null;
     p.entry.getFile().then(displayBlob).then(b => { url = URL.createObjectURL(b); box.querySelector('img').src = url; }).catch(() => {});   // крупное превью
     box.querySelector('[data-a=show]').onclick = () => startFrom(i, false);
-    box.querySelector('[data-a=open]').onclick = () => Show.view(points[i].entry);
+    box.querySelector('[data-a=open]').onclick = () => { const v = visibleEntries(); Show.view(points[i].entry, v.length > 1 ? v : null, 'участок карты'); };   // соседи — фото участка карты
     box.querySelector('[data-a=fav]').onclick = (ev) => { Fav.toggle(p.entry); ev.currentTarget.innerHTML = favLabel(p.entry); };
     popup = new maplibregl.Popup({ maxWidth: '320px', offset: size / 2 + 2 }).setLngLat([p.lon, p.lat]).setDOMContent(box).addTo(map);
     popup.on('close', () => { if (url) URL.revokeObjectURL(url); });
@@ -3713,60 +3781,154 @@ const DataReset = (() => {
     { id: 'raw', l: 'Миниатюры RAW', pre: ['th', 'th2'], on: true },
     { id: 'pick', l: 'Ручной выбор кадров в сериях', on: false },
   ];
-  const OLD = new Set(['m3', 'sg2', 'sh', 'th']);
+  const OLD = { m3: 'm4', sg2: 'sg3', sh: 'sh2', th: 'th2' };      // старый формат (по id папки) → новый (по пути)
   const OTHER = '(папки не из списка)';
-  function rootOf(pre, id) {
-    const r = (id || '').split('/')[0];
-    if (!OLD.has(pre) && pre !== 'pick') return sources.some(s => s.name === r) ? r : OTHER;
-    const s = sources.find(x => x.id === r) || sources.find(x => x.name === r);   // старый формат — по id папки
-    return s ? s.name : OTHER;
+  // полный путь файла («Папка/подпапка/файл.jpg») по ключу записи; старый формат — через id папки
+  function pathOf(pre, id) {
+    id = id || '';
+    if (!(pre in OLD) && !(pre === 'pick' && !sources.some(s => s.name === id.split('/')[0]))) return id;
+    const r = id.split('/')[0], s = sources.find(x => x.id === r) || sources.find(x => x.name === r);
+    return s ? s.name + id.slice(r.length) : null;
   }
-  let scanned = null;
+  const idPart = (k) => { const p = k.split('|'); return p[0] === 'th' || p[0] === 'th2' ? p[2] : p[1]; };
+  // ключ в переносимом виде: по пути, новый префикс (на другом устройстве id папок другие)
+  function portable(k) {
+    const p = k.split('|'), pre = p[0]; if (!(pre in OLD)) return k;
+    const i = pre === 'th' ? 2 : 1, path = pathOf(pre, p[i]); if (!path) return null;
+    p[0] = OLD[pre]; p[i] = path; return p.join('|');
+  }
+  // дерево папок: путь папки → { name, depth, kids: Set, own: { meta: [], sim: [], raw: [], pick: [] } }
+  let tree = null;
   async function scan() {
-    const keys = await DB.keys('meta').catch(() => []), by = new Map();
-    const add = (root, kind, k) => { if (!by.has(root)) by.set(root, { meta: [], sim: [], raw: [], pick: [] }); by.get(root)[kind].push(k); };
+    const keys = await DB.keys('meta').catch(() => []), t = new Map();
+    const node = (dir) => {
+      if (t.has(dir)) return t.get(dir);
+      const n = { dir, name: dir.split('/').pop(), depth: dir.split('/').length - 1, kids: new Set(), own: { meta: [], sim: [], raw: [], pick: [] } };
+      t.set(dir, n); const up = parentOf(dir); if (up) node(up).kids.add(dir); return n;
+    };
+    const add = (path, kind, k) => node(path ? (parentOf(path) || path) : OTHER).own[kind].push(k);
     for (const k of keys) {
       if (typeof k !== 'string') continue;
-      const parts = k.split('|'), pre = parts[0], kind = KINDS.find(x => x.pre && x.pre.includes(pre));
-      if (!kind) continue;
-      add(rootOf(pre, pre === 'th' || pre === 'th2' ? parts[2] : parts[1]), kind.id, k);
+      const pre = k.split('|')[0], kind = KINDS.find(x => x.pre && x.pre.includes(pre));
+      if (kind) add(pathOf(pre, idPart(k)), kind.id, k);
     }
-    for (const k of Similar.pickKeys()) add(rootOf('pick', k), 'pick', k);
-    return (scanned = by);
+    for (const k of Similar.pickKeys()) add(pathOf('pick', k), 'pick', k);
+    return (tree = t);
   }
+  const roots = () => [...tree.values()].filter(n => n.depth === 0 && n.dir !== OTHER).sort((a, b) => cmpName(a.name, b.name)).concat(tree.has(OTHER) ? [tree.get(OTHER)] : []);
+  function total(n, memo = new Map()) {               // записи папки вместе с подпапками
+    if (memo.has(n.dir)) return memo.get(n.dir);
+    const s = { meta: n.own.meta.length, sim: n.own.sim.filter(k => /^sg/.test(k)).length, raw: n.own.raw.length, pick: n.own.pick.length };
+    for (const d of n.kids) { const c = total(tree.get(d), memo); for (const k in s) s[k] += c[k]; }
+    memo.set(n.dir, s); return s;
+  }
+  const fmtCnt = (s) => [s.meta && `EXIF ${s.meta}`, s.sim && `похожие ${s.sim}`, s.raw && `RAW ${s.raw}`, s.pick && `выбор ${s.pick}`].filter(Boolean).join(' · ') || 'нет данных';
   async function stat() {
-    const by = await scan(); let n = { meta: 0, sim: 0 };
-    for (const v of by.values()) { n.meta += v.meta.length; n.sim += v.sim.filter(k => /^sg/.test(k)).length; }
-    $('dataStat').textContent = `Сохранено: EXIF ${n.meta} фото · похожие ${n.sim} фото · папок ${by.size}`;
+    await scan(); const s = { meta: 0, sim: 0, raw: 0, pick: 0 }, memo = new Map();
+    for (const r of roots()) { const c = total(r, memo); for (const k in s) s[k] += c[k]; }
+    $('dataStat').textContent = `Сохранено: EXIF ${s.meta} фото · похожие ${s.sim} фото · папок ${roots().length}`;
+  }
+  // отмеченные папки → записи выбранных видов. Флажок папки = она и всё ниже; снятый флажок подпапки — её исключает
+  // по свойству checked, а не :checked — флажок «частично» (indeterminate) Chrome под :checked не подбирает
+  const ticked = (root) => [...root.querySelectorAll('[data-d]')].filter(x => x.checked);
+  function pickKeys(body, ks) {
+    const out = { db: [], pick: [] };
+    for (const cb of ticked(body)) {
+      const n = tree.get(cb.dataset.d); if (!n) continue;
+      for (const k of ks) (k === 'pick' ? out.pick : out.db).push(...n.own[k]);
+    }
+    return out;
   }
   async function open() {
     $('dataModal').hidden = false; $('dataBody').innerHTML = '<p class="hint">Подсчёт…</p>';
-    const by = await scan();
-    const names = [...new Set([...sources.map(s => s.name), ...by.keys()])].filter(n => by.has(n) || sources.some(s => s.name === n));
-    const cnt = (n) => { const v = by.get(n); if (!v) return 'нет данных'; return [v.meta.length && `EXIF ${v.meta.length}`, v.sim.length && `похожие ${v.sim.filter(k => /^sg/.test(k)).length}`, v.raw.length && `RAW ${v.raw.length}`, v.pick.length && `выбор ${v.pick.length}`].filter(Boolean).join(' · ') || 'нет данных'; };
+    await scan(); const memo = new Map();
+    const row = (n) => {
+      const kids = [...n.kids].map(d => tree.get(d)).sort((a, b) => cmpName(a.name, b.name));
+      return `<div class="dr-n" data-n="${esc(n.dir)}"><div class="dr-r" style="padding-left:${n.depth * 16}px">` +
+        `<button class="tw" type="button" ${kids.length ? '' : 'disabled'} title="Подпапки">${kids.length ? ICON('chev-r') : ''}</button>` +
+        `<label class="opt grow"><input type="checkbox" data-d="${esc(n.dir)}"> <span class="grow">${esc(n.name)}</span> <span class="hint">${fmtCnt(total(n, memo))}</span></label></div>` +
+        (kids.length ? `<div class="dr-k" hidden>${kids.map(row).join('')}</div>` : '') + '</div>';
+    };
+    const rs = roots();
     $('dataBody').innerHTML = `
-      <p class="hint" style="margin:6px 0">Отметьте папки и что сбросить. Это не трогает сами фото, избранное и оценки — только сохранённые результаты чтения и анализа: при следующем показе они посчитаются заново.</p>
+      <p class="hint" style="margin:6px 0">Флажок у папки — она со всеми подпапками (▸ — раскрыть и снять отдельные). Сами фото, избранное и оценки не затрагиваются.</p>
       <div class="row" style="gap:6px;margin:4px 0"><b class="grow">Папки</b><button class="sm" data-a="all">все</button><button class="sm" data-a="none">ни одной</button></div>
-      <div id="drRoots">${names.map(n => `<label class="opt"><input type="checkbox" data-r="${esc(n)}"> <span class="grow">${esc(n)}</span> <span class="hint">${cnt(n)}</span></label>`).join('') || '<p class="hint">Сохранённых данных нет.</p>'}</div>
-      <b style="display:block;margin-top:10px">Что сбросить</b>
+      <div id="drTree">${rs.map(row).join('') || '<p class="hint">Сохранённых данных нет.</p>'}</div>
+      <b style="display:block;margin-top:10px">Какие данные</b>
       ${KINDS.map(k => `<label class="opt"><input type="checkbox" data-k="${k.id}"${k.on ? ' checked' : ''}> ${k.l}</label>`).join('')}
-      <div class="row" style="margin-top:12px;gap:8px"><span class="grow"></span><button data-a="cancel">Отмена</button><button class="primary" data-a="go">Сбросить</button></div>`;
-    const body = $('dataBody'), roots = () => [...body.querySelectorAll('[data-r]:checked')].map(x => x.dataset.r);
-    body.querySelector('[data-a=all]').onclick = () => body.querySelectorAll('[data-r]').forEach(x => x.checked = true);
-    body.querySelector('[data-a=none]').onclick = () => body.querySelectorAll('[data-r]').forEach(x => x.checked = false);
+      <div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap">
+        <button class="sm" data-a="export" title="Сохранить отмеченное в файл — например, чтобы перенести на другое устройство">${ICON('dl')} Экспорт</button>
+        <button class="sm" data-a="import" title="Загрузить данные из файла экспорта (добавляются к имеющимся)">${ICON('ul')} Импорт</button>
+        <span class="grow"></span><button data-a="cancel">Отмена</button><button class="primary" data-a="go">Сбросить</button></div>
+      <input type="file" id="drFile" accept=".json,application/json" hidden>`;
+    const body = $('dataBody'), kinds = () => [...body.querySelectorAll('[data-k]:checked')].map(x => x.dataset.k);
+    const setBox = (cb, on) => { cb.checked = on; cb.indeterminate = false; };
+    body.querySelector('#drTree').addEventListener('click', (ev) => {
+      const tw = ev.target.closest('.tw'); if (!tw || tw.disabled) return;
+      const k = tw.closest('.dr-n').querySelector(':scope > .dr-k'); k.hidden = !k.hidden; tw.innerHTML = ICON(k.hidden ? 'chev-r' : 'chev-d');
+    });
+    body.querySelector('#drTree').addEventListener('change', (ev) => {
+      const cb = ev.target.closest('[data-d]'); if (!cb) return;
+      cb.closest('.dr-n').querySelectorAll('[data-d]').forEach(x => setBox(x, cb.checked));          // вниз — вся ветка
+      for (let p = cb.closest('.dr-n').parentElement.closest('.dr-n'); p; p = p.parentElement.closest('.dr-n')) {   // вверх — «частично»
+        const own = p.querySelector(':scope > .dr-r [data-d]'), sub = [...p.querySelectorAll(':scope > .dr-k [data-d]')];
+        own.indeterminate = own.checked ? sub.some(x => !x.checked) : sub.some(x => x.checked || x.indeterminate);
+      }
+    });
+    body.querySelector('[data-a=all]').onclick = () => body.querySelectorAll('[data-d]').forEach(x => setBox(x, true));
+    body.querySelector('[data-a=none]').onclick = () => body.querySelectorAll('[data-d]').forEach(x => setBox(x, false));
     body.querySelector('[data-a=cancel]').onclick = close;
     body.querySelector('[data-a=go]').onclick = async () => {
-      const rs = roots(), ks = [...body.querySelectorAll('[data-k]:checked')].map(x => x.dataset.k);
-      if (!rs.length || !ks.length) { status('Отметьте хотя бы одну папку и что сбросить'); return; }
-      const del = [], pk = [];
-      for (const r of rs) { const v = by.get(r); if (!v) continue; for (const k of ks) (k === 'pick' ? pk : del).push(...v[k]); }
-      if (del.length) await DB.delMany('meta', del).catch(() => {});
-      if (pk.length) Similar.dropPicks(pk);
+      const ks = kinds(), sel = pickKeys(body, ks), names = ticked(body).filter(x => { const up = x.closest('.dr-k')?.closest('.dr-n')?.querySelector(':scope > .dr-r [data-d]'); return !(up && up.checked); }).map(x => x.dataset.d);
+      if (!names.length || !ks.length) { status('Отметьте хотя бы одну папку и какие данные'); return; }
+      if (sel.db.length) await DB.delMany('meta', sel.db).catch(() => {});
+      if (sel.pick.length) Similar.dropPicks(sel.pick);
       if (ks.includes('meta')) { metaMem.clear(); gpsMem.clear(); }
       if (ks.includes('sim') || ks.includes('pick')) Similar.reset();
       if (ks.includes('raw')) Thumbs.reset && Thumbs.reset();
       close(); stat();
-      status(`Сброшено: ${del.length + pk.length} записей (${rs.join(', ')})`);
+      status(`Сброшено: ${sel.db.length + sel.pick.length} записей (${names.join(', ')})`);
+    };
+    body.querySelector('[data-a=export]').onclick = async () => {
+      const ks = kinds(), sel = pickKeys(body, ks);
+      if (!sel.db.length && !sel.pick.length) { status('Нечего экспортировать: отметьте папки и какие данные'); return; }
+      await Busy.wrap('Готовлю файл данных…', async () => {
+        const items = [];
+        for (let i = 0; i < sel.db.length; i += 500) {
+          const part = sel.db.slice(i, i + 500), vals = await DB.getMany('meta', part).catch(() => []);
+          for (let j = 0; j < part.length; j++) {
+            const k = portable(part[j]); let v = vals[j]; if (!k || v == null) continue;
+            if (v instanceof Blob) v = { $blob: await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(v); }) };
+            items.push([k, v]);
+          }
+        }
+        const all = load('simPick', {}), picks = {};
+        for (const k of sel.pick) { const p = pathOf('pick', k); if (p && all[k]) picks[p] = all[k]; }
+        const json = JSON.stringify({ app: 'letsseetheworld-photoviewer', type: 'data', v: 1, date: new Date().toISOString(), items, picks });
+        const name = `photoviewer-dannye_${new Date().toISOString().slice(0, 10)}.json`;
+        try { if (await saveText(name, json, 'application/json')) status(`Экспортировано записей: ${items.length + Object.keys(picks).length} (${(json.length / 1048576).toFixed(1)} МБ)`); }
+        catch (e) { if (!/отмен|cancel/i.test(e.message || '')) notice('Не удалось сохранить: ' + (e.message || e), true); }
+      });
+    };
+    body.querySelector('[data-a=import]').onclick = () => body.querySelector('#drFile').click();
+    body.querySelector('#drFile').onchange = async (ev) => {
+      const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
+      await Busy.wrap('Загружаю данные…', async () => {
+        let d; try { d = JSON.parse(await f.text()); } catch (e) { d = null; }
+        if (!d || d.type !== 'data' || !Array.isArray(d.items)) { notice('Это не файл экспорта данных PhotoViewer.', true); return; }
+        const ok = KINDS.filter(k => k.pre).flatMap(k => k.pre);
+        const rows = [];
+        for (const [k, v] of d.items) {
+          if (typeof k !== 'string' || !ok.includes(k.split('|')[0])) continue;
+          rows.push([k, v && v.$blob ? await (await fetch(v.$blob)).blob() : v]);
+          if (rows.length >= 500) await DB.putMany('meta', rows.splice(0)).catch(() => {});
+        }
+        if (rows.length) await DB.putMany('meta', rows).catch(() => {});
+        const np = d.picks && typeof d.picks === 'object' ? Similar.addPicks(d.picks) : 0;
+        metaMem.clear(); gpsMem.clear(); Similar.reset(); Thumbs.reset && Thumbs.reset();
+        close(); stat();
+        status(`Импортировано: ${d.items.length} записей${np ? `, выбор кадров: ${np}` : ''}. Подхватятся для файлов с тем же путём, размером и датой изменения.`);
+      });
     };
   }
   function close() { $('dataModal').hidden = true; }
@@ -3779,7 +3941,7 @@ const DataReset = (() => {
 /* ============================ настройки ============================ */
 function saveSettings() {
   store('settings', {
-    scope: document.querySelector('input[name=scope]:checked').value, mode: document.querySelector('input[name=mode]:checked').value,
+    scope: document.querySelector('input[name=scope]:checked').value, scopeV: 2, mode: document.querySelector('input[name=mode]:checked').value,
     uiScale: $('uiScale').value, smart: smartCfg(), landFit: (document.querySelector('input[name=landFit]:checked') || {}).value, mapRaw: $('mapRaw').checked, simThr: $('simThr').value, rawBadgeOn: $('rawBadgeOn').checked, simOn: $('simOn').checked, metaOn: $('metaOn').checked,
     bigShow: $('bigShow').checked, bigDir: $('bigDir').checked, bigAll: $('bigAll').checked, bigPos: (document.querySelector('input[name=bigPos]:checked') || {}).value, auto: $('auto').checked, placeOn: $('placeOn').checked, sortBy: sortOpts().by, sortDir: sortOpts().dir, density: $('density').value, thumbSize: $('thumbSize').value, coverZoom: $('coverZoom').value, rawSkip: $('rawSkip').checked,
     nth: $('nth').value, interval: $('interval').value, caption: $('caption').checked, fade: $('fade').checked, loop: $('loop').checked,
@@ -3787,7 +3949,8 @@ function saveSettings() {
 }
 (function restore() {
   const s = load('settings', null); if (!s) return;
-  const sc = document.querySelector(`input[name=scope][value="${s.scope}"]`); if (sc) sc.checked = true;
+  // с версии 2 по умолчанию — «Карта» (участок карты); старый сохранённый выбор один раз переводим на неё
+  const sc = document.querySelector(`input[name=scope][value="${s.scopeV === 2 ? s.scope : 'map'}"]`); if (sc) sc.checked = true;
   $('rawSkip').checked = s.rawSkip !== false;
   if (s.density) $('density').value = s.density;
   if (s.coverZoom) $('coverZoom').value = s.coverZoom;
