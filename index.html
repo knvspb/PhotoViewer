@@ -103,8 +103,8 @@
   body.app #appBar { display: flex; flex-wrap: wrap; gap: 8px; position: absolute; top: 10px; left: 10px; right: 60px; z-index: 10; pointer-events: none; }
   body.app #appBar button { pointer-events: auto; font-size: 15px; padding: 8px 14px; box-shadow: 0 2px 8px rgba(0,0,0,.35); }
   body.app main > #foot { position: absolute; left: 10px; bottom: 34px; z-index: 10; max-width: calc(100% - 20px); pointer-events: none;
-    background: color-mix(in srgb, var(--bg) 85%, transparent); border-radius: 8px; padding: 4px 10px; }
-  body.app main > #foot:has(#status:empty):has(#prog[hidden]) { display: none; }
+    background: color-mix(in srgb, var(--bg) 96%, transparent); border-radius: 8px; padding: 4px 10px; box-shadow: 0 1px 6px rgba(0,0,0,.12); }
+  body.app main > #foot:has(#status:empty):has(#prog[hidden]):has(#jobs[hidden]) { display: none; }
   #appBar i { font-style: normal; margin-right: 5px; }
   #appBar .nar, #appBar #abDirN:empty, #appBar .sh { display: none; }
   #appBar #abDirN { margin-left: 4px; opacity: .7; } #appBar #abDirN::before { content: '('; } #appBar #abDirN::after { content: ')'; }
@@ -185,7 +185,12 @@
                        background: var(--panel); color: var(--text); }
   #foot { position: sticky; bottom: -24px; margin: 10px -10px -24px; padding: 8px 12px 12px; background: var(--panel);
           border-top: 1px solid var(--line); }
-  #foot:has(#status:empty):has(#prog[hidden]) { display: none; }
+  #foot:has(#status:empty):has(#prog[hidden]):has(#jobs[hidden]) { display: none; }
+  /* фоновые задачи: по строке на процесс — подпись (кому нужно), полоска, счётчик */
+  #jobs { display: grid; gap: 3px; margin-bottom: 3px; } #jobs[hidden] { display: none; }
+  .job { display: grid; grid-template-columns: minmax(0, 1fr) 90px auto; gap: 8px; align-items: center; font-size: 12px; color: var(--muted); }
+  .job .jl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .job progress { width: 90px; height: 8px; }
+  .job .jn { font-variant-numeric: tabular-nums; min-width: 6.5em; text-align: right; }
   #status { font-size: 12px; color: var(--muted); white-space: pre-line; }
   .notice { margin-top: 8px; padding: 8px 10px; border-radius: 6px; font-size: 12px; white-space: pre-line;
             border: 1px solid var(--warn); color: var(--text); background: color-mix(in srgb, var(--warn) 12%, var(--panel)); }
@@ -517,7 +522,7 @@
 <aside>
   <header class="top">
     <h1>letsseetheworld <span style="font-weight:500">PhotoViewer</span></h1>
-    <span id="ver" class="hint" title="Версия страницы. Если после обновления на GitHub она старая — Ctrl+F5">v2026-12-08.5</span>
+    <span id="ver" class="hint" title="Версия страницы. Если после обновления на GitHub она старая — Ctrl+F5">v2026-12-08.6</span>
   </header>
 
   <div id="paneHead"><b id="paneTitle"></b><span class="grow"></span><button id="paneDone" class="primary"><svg class="ic"><use href="#i-check"/></svg> Готово</button></div>
@@ -735,7 +740,7 @@
     <button id="dataReset" class="sm" style="margin-top:8px;width:100%">Сбросить, экспорт, импорт…</button>
   </section>
 
-  <div id="foot"><progress id="prog" hidden></progress>
+  <div id="foot"><div id="jobs" hidden></div><progress id="prog" hidden></progress>
   <div id="status"></div></div>
 </aside>
 <main><div id="map"></div>
@@ -859,6 +864,42 @@ const Busy = (() => {
     async wrap(txt, p) { this.on(txt); try { return await (typeof p === 'function' ? p() : p); } finally { this.off(); } },
   };
 })();
+// Фоновые задачи: одна строка со своим счётчиком на каждый реально идущий процесс (не на каждый запрос к нему)
+const Jobs = (() => {
+  const rows = new Map(); let tm = 0, last = null;
+  function paint() {
+    tm = 0; const box = $('jobs'); if (!box) return;
+    for (const [id, j] of rows) {
+      if (!j.el) { j.el = document.createElement('div'); j.el.className = 'job'; j.el.innerHTML = '<span class="jl"></span><progress></progress><span class="jn"></span>'; box.appendChild(j.el); }
+      j.el.querySelector('.jl').textContent = j.label; j.el.title = j.label;
+      const pr = j.el.querySelector('progress'); if (j.n) { pr.max = j.n; pr.value = j.d; } else pr.removeAttribute('value');
+      j.el.querySelector('.jn').textContent = j.n ? `${j.d} / ${j.n}` : j.d ? String(j.d) : '';
+    }
+    box.hidden = !rows.size;
+    const j = rows.get(last) || [...rows.values()].pop();          // в просмотре панель не видна — пишем в индикатор ожидания
+    if (j) Busy.text(j.label + (j.n ? `: ${j.d} / ${j.n}` : j.d ? `: ${j.d}` : ''));
+  }
+  const req = () => { if (!tm) tm = setTimeout(paint, 120); };
+  return {
+    set(id, label, d, n) { let j = rows.get(id); if (!j) rows.set(id, j = {}); clearTimeout(j.t); Object.assign(j, { label, d, n }); last = id; req(); },
+    end(id) { const j = rows.get(id); if (!j) return; clearTimeout(j.t);
+      if (j.el) { const pr = j.el.querySelector('progress'); pr.max = 1; pr.value = 1; }          // закончено — полоска полная
+      j.t = setTimeout(() => { if (rows.get(id) !== j) return; rows.delete(id); j.el && j.el.remove(); const b = $('jobs'); if (b) b.hidden = !rows.size; }, 500); },
+    get ids() { return [...rows.keys()]; },
+  };
+})();
+// Общий счётчик процесса, которым пользуются несколько запросов сразу: «сделано / нужно» по множеству ключей
+function tally(id, label) {
+  const want = new Set(), done = new Set();
+  const show = () => { if (!want.size) return; if (done.size >= want.size) { Jobs.end(id); want.clear(); done.clear(); } else Jobs.set(id, typeof label === 'function' ? label() : label, done.size, want.size); };
+  return { add(keys) { for (const k of keys) want.add(k); show(); }, tick(k) { if (want.has(k)) done.add(k); show(); }, show };
+}
+// Не больше n одновременных тяжёлых операций (декодирование кадров) — сколько бы анализов ни шло
+function limiter(n) {
+  let act = 0; const q = [];
+  const go = () => { while (act < n && q.length) { const [fn, res, rej] = q.shift(); act++; fn().then(res, rej).finally(() => { act--; go(); }); } };
+  return (fn) => new Promise((res, rej) => { q.push([fn, res, rej]); go(); });
+}
 function status(msg) {
   Busy.text(msg);
   $('status').textContent = msg || ''; clearTimeout(statusT);
@@ -877,10 +918,8 @@ function notice(msg, isErr, sticky) {
 }
 window.addEventListener('error', (e) => notice('Ошибка скрипта: ' + e.message + '\nСообщите об этом разработчику (F12 → Console покажет подробности).', true));
 window.addEventListener('unhandledrejection', (e) => { if (e.reason && e.reason.name === 'AbortError') return; notice('Ошибка: ' + (e.reason && e.reason.message || e.reason), true); });
-function progress(v, max) {
-  const p = $('prog');
-  if (v == null) { p.hidden = true; return; }
-  p.hidden = false; p.max = max || 1; p.value = v;
+function progress(v, max, label = 'Копирование') {      // разовые операции (копирование) — тоже строкой задач
+  if (v == null) Jobs.end('prog'); else Jobs.set('prog', label, v, max);
 }
 function store(k, v) { try { localStorage.setItem('photoshow.' + k, JSON.stringify(v)); } catch (e) {} }
 function load(k, d) { try { const v = localStorage.getItem('photoshow.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
@@ -1585,12 +1624,13 @@ async function sortSet(list) {
 async function sortList(list) {
   const { by, dir } = sortOpts();
   if (by === 'name') return dir === 'desc' ? list.slice().reverse() : list;
-  await ensureMeta(list, (d, n) => { progress(d, n); status(`Чтение дат съёмки: ${d} / ${n}`); }); progress(null);
+  await ensureMeta(list, null, 'сортировка по дате');
   const sgn = dir === 'desc' ? -1 : 1;
   return list.map((e, i) => ({ e, i, d: (metaMem.get(e.key) || {}).date || '' }))
     .sort((a, b) => (!a.d - !b.d) || (a.d < b.d ? -sgn : a.d > b.d ? sgn : (a.i - b.i) * sgn)).map(x => x.e);
 }
-async function collectFresh(scope) {
+const collectFresh = (scope) => collectFresh0(scope).finally(() => Jobs.end('list|' + scope));   // строка задач — до конца обхода
+async function collectFresh0(scope) {
   let jobs;
   if (scope === 'all') jobs = sources.map(s => ({ src: s, opt: { ignore: true } }));
   else if (scope === 'selected') {
@@ -1606,7 +1646,7 @@ async function collectFresh(scope) {
   let all = [], base = 0;
   for (const { src, opt } of jobs) {
     try {
-      const list = linkTwins(await listSource(src, opt, (n) => status(`Чтение списка файлов… ${base + n}`)));
+      const list = linkTwins(await listSource(src, opt, (n) => Jobs.set('list|' + scope, `Список файлов (${SCOPE_TITLES[scope] || 'папка'})`, base + n, 0)));
       all = all.concat(list); base = all.length;
     } catch (e) { notice(`Ошибка чтения «${src.name}»: ${e.message}`, true); return null; }
   }
@@ -1623,7 +1663,7 @@ function buildPlaylist(all, mode, n) {
 }
 // Для «умного» режима сначала нужно посчитать серии (асинхронно, с кэшем)
 async function preparePlaylist(all, mode, onProgress) {
-  if (mode === 'smart') await ensureMeta(all, (d, n) => onProgress && onProgress(`Чтение дат съёмки: ${d} / ${n}`));
+  if (mode === 'smart') await ensureMeta(all, null, 'умный порядок');
 }
 // «Умный»: прореживание по частоте съёмки. Для каждого фото считаем, сколько фото снято в окне ±W/2 вокруг него:
 // ≤ P1 — «редкие» (каждое T1-е), ≤ P2 — «обычные» (каждое T2-е), больше — «частые» (каждое T3-е). Внутри подряд
@@ -1718,13 +1758,15 @@ const Similar = (() => {
   let pend = [];
   function save(k, v) { pend.push([k, v]); if (pend.length >= 100) flush(); }
   function flush() { if (!pend.length) return; const b = pend; pend = []; DB.putMany('meta', b).catch(() => {}); }
+  let preloadN = 0;
   async function preload(photos, onProgress) {
     const need = photos.filter(e => !sigMem.has(e.key) || !sharpMem.has(e.key));
     if (!need.length) return;
-    let next = 0, done = 0;
+    let next = 0, done = 0; const id = ++preloadN;
     await Promise.all(Array.from({ length: 8 }, async () => {
-      while (next < need.length) { await statSuf(need[next++]); if (++done % 200 === 0) onProgress && onProgress(`Похожие: проверка файлов ${done} / ${need.length}`); }
+      while (next < need.length) { await statSuf(need[next++]); if (++done % 50 === 0 || done === need.length) Jobs.set('simchk' + id, 'Похожие: сверка с сохранённым', done, need.length); }
     }));
+    Jobs.end('simchk' + id);
     // ключ — путь «папка/…/файл» + размер + дата: не зависит от того, отмечена ли папка и сколько раз её добавляли
     for (let i = 0; i < need.length; i += 500) {
       const part = need.slice(i, i + 500).filter(e => stMem.get(e.key));
@@ -1740,7 +1782,18 @@ const Similar = (() => {
     }
     flush();
   }
-  async function sigOf(e) {
+  // отпечаток и резкость: один расчёт на кадр (параллельные анализы ждут его), не больше 4 декодирований одновременно
+  const heavy = limiter(4), fl = new Map();
+  const tSig = tally('sig', 'Похожие: отпечатки кадров'), tSharp = tally('sharp', 'Похожие: резкость кадров в сериях');
+  const once = (kind, mem, fn, tl) => (e) => {
+    if (mem.has(e.key)) return Promise.resolve(mem.get(e.key));
+    const k = kind + e.key; let p = fl.get(k);
+    if (!p) { tl.add([e.key]); p = heavy(() => mem.has(e.key) ? Promise.resolve(mem.get(e.key)) : fn(e)).finally(() => { fl.delete(k); tl.tick(e.key); }); fl.set(k, p); }
+    return p;
+  };
+  const sigOf = once('s', sigMem, (e) => sigOf0(e).catch(() => { sigMem.set(e.key, null); return null; }), tSig);
+  const sharpOf = once('h', sharpMem, (e) => sharpOf0(e), tSharp);
+  async function sigOf0(e) {
     if (sigMem.has(e.key)) return sigMem.get(e.key);
     const ck = await statKey(e, 'sg3');
     const url = await Thumbs.get(e);
@@ -1756,7 +1809,7 @@ const Similar = (() => {
     sigMem.set(e.key, sg); if (ck) save(ck, sg);
     return sg;
   }
-  async function sharpOf(e) {
+  async function sharpOf0(e) {
     if (sharpMem.has(e.key)) return sharpMem.get(e.key);
     const ck = await statKey(e, 'sh2');
     let val = 0;
@@ -1775,18 +1828,23 @@ const Similar = (() => {
     return val;
   }
   const tsec = (d) => { const m = /^(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d):(\d\d)/.exec(d || ''); return m ? Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6]) / 1000 : null; };
-  async function prepare(list, onProgress) {
+  const prepFl = new WeakMap();      // тот же список уже анализируется — ждём тот же анализ
+  function prepare(list, onProgress) {
+    const T = thr(), g0 = groups.get(list);
+    if (g0 && g0.thr === T && g0.pv === pickVer) return Promise.resolve(g0);
+    const f = prepFl.get(list); if (f && f.T === T && f.pv === pickVer) return f.p;
+    const p = prepare0(list, onProgress).finally(() => { if (prepFl.get(list) === rec) prepFl.delete(list); });
+    const rec = { T, pv: pickVer, p }; prepFl.set(list, rec); return p;
+  }
+  async function prepare0(list, onProgress) {
     const T = thr(), g0 = groups.get(list);
     if (g0 && g0.thr === T && g0.pv === pickVer) return g0;
-    await ensureMeta(list, (d, n) => onProgress && onProgress(`Чтение дат: ${d} / ${n}`));
+    await ensureMeta(list, null, 'похожие');
     const photos = list.filter(e => !isVideo(e));
     await preload(photos, onProgress);                         // всё, что уже посчитано раньше, — из памяти устройства
     const fresh = photos.filter(e => !sigMem.has(e.key));
     if (photos.length > 20) onProgress && onProgress(fresh.length ? `Похожие: из памяти ${photos.length - fresh.length}, считаю ${fresh.length}` : `Похожие: все ${photos.length} — из памяти`);
-    let next = 0, done = 0;
-    await Promise.all(Array.from({ length: 4 }, async () => {
-      while (next < fresh.length) { const e = fresh[next++]; try { await sigOf(e); } catch (err) { sigMem.set(e.key, null); } if (++done % 10 === 0 || done === fresh.length) onProgress && onProgress(`Анализ похожих кадров: ${done} / ${fresh.length}`); }
-    }));
+    await Promise.all(fresh.map(sigOf));                         // очередь общая на все анализы, по 4 кадра одновременно
     // кадры по времени съёмки (без даты — в порядке списка, после датированных)
     const idx = list.map((e, i) => ({ e, i, t: tsec((metaMem.get(e.key) || {}).date) }));
     const seq = idx.filter(x => x.t != null).sort((a, b) => a.t - b.t || a.i - b.i).concat(idx.filter(x => x.t == null));
@@ -1803,18 +1861,20 @@ const Similar = (() => {
     }
     if (cur.length) allSeries.push(cur);
     // в сериях из нескольких кадров — выбираем самый резкий
-    const rep = new Map(); let nSeries = 0, sdone = 0;
-    const multi = allSeries.filter(s => s.length > 1), total = multi.reduce((n, s) => n + s.length, 0);
+    const rep = new Map(); let nSeries = 0;
+    const multi = allSeries.filter(s => s.length > 1);
     const picked = [];                                   // [позиция первого кадра серии в списке, выбранный кадр]
+    // резкость — сразу для всех серий без ручного выбора, параллельно (раньше — по кадру подряд)
+    await Promise.all(multi.filter(sr => !sr.some(x => pickT(x.e))).flatMap(sr => sr.map(x => sharpOf(x.e))));
     for (const sr of allSeries) {
       let best = sr[0], pk = null;
       if (sr.length > 1) {
         nSeries++;
         pk = sr.filter(x => pickT(x.e)).sort((a, b) => pickT(b.e) - pickT(a.e))[0] || null;
-        if (pk) { best = pk; sdone += sr.length; }
+        if (pk) best = pk;
         else {
           let bv = -1;
-          for (const x of sr) { const v = await sharpOf(x.e); if (v > bv) { bv = v; best = x; } if (++sdone % 5 === 0) onProgress && onProgress(`Выбор самого резкого кадра: ${sdone} / ${total}`); }
+          for (const x of sr) { const v = await sharpOf(x.e); if (v > bv) { bv = v; best = x; } }
         }
         const info = { thr: T, pv: pickVer, members: sr.slice().sort((a, b) => (a.t ?? Infinity) - (b.t ?? Infinity) || a.i - b.i).map(x => x.e), best: best.e.key, picked: !!pk };
         for (const x of sr) seriesMem.set(x.e.key, info);
@@ -1905,56 +1965,86 @@ function metaFrom(x) {
   return v;
 }
 function remember(e, v) { metaMem.set(e.key, v); gpsMem.set(e.key, v.lat != null ? v : null); }
-// Прочитать метаданные для списка (из памяти, кэша или файла). Возвращает { fromCache, read }
-const metaFlight = new Map();          // key → Promise: EXIF этого файла уже читает другой вызов
-async function ensureMeta(list, onProgress) {
-  // файлы, которые уже читает параллельный вызов, не читаем второй раз — дожидаемся его в конце
-  const others = [], todo = [];
-  for (const e of list) if (!metaMem.has(e.key)) (metaFlight.has(e.key) ? others : todo).push(e);
-  let release; const mine = new Promise(r => { release = r; });
-  for (const e of todo) metaFlight.set(e.key, mine);
-  let next = 0, done = 0, fromCache = 0; const pending = [];
-  async function worker() {
-    while (next < todo.length) {
-      const e = todo[next++];
-      if (e.cloud) { remember(e, e.cloud.meta); done++; continue; }      // Яндекс уже прислал дату и геометку; модели камеры в API нет
-      try {
-        const f = e.saf ? e.rangeFile() : await e.getFile();
-        // ключ — путь (не id папки): данные не теряются, если папку убрать из списка и добавить снова
-        const stp = `|${e.saf ? e.saf.size : f.size}|${e.saf ? e.saf.mtime : f.lastModified}` + (e.saf ? (SAF_LOC ? '|loc' : '|noloc') : '');   // папки Android: старый кэш (без пометки) мог хранить вырезанные геометки
-        const ck = `m4|${e.path}` + stp;
-        let v = await DB.get('meta', ck).catch(() => null);
-        if (!v) { v = await DB.get('meta', `m3|${e.key}` + stp).catch(() => null); if (v) pending.push([ck, v]); }   // перенос из старого формата
-        if (v) fromCache++;
-        else {
-          if (isVideo(e)) { const x = await mp4meta(f).catch(() => null); v = metaFrom(x); if (x && x.dur) v.dur = x.dur; }
-          else if (e.saf) {                                            // Android: EXIF из первых 256 КБ, без чтения всего файла
-            let x = await exifr.parse(await f.slice(0, 262144).arrayBuffer(), META_OPTS).catch(() => null);
-            if ((!x || (!x.DateTimeOriginal && x.latitude == null)) && /raw|heic/.test(fmtOf(e.name))) x = await metaParse(await e.getFile(), META_OPTS).catch(() => null);
-            v = metaFrom(x);
-          }
-          else v = metaFrom(await metaParse(f, META_OPTS).catch(() => null));
-          pending.push([ck, v]);
-          if (pending.length >= 200) await DB.putMany('meta', pending.splice(0)).catch(() => {});
-        }
-        if (e.twin && (v.lat == null || !v.date || !v.model)) {         // не хватает данных — берём у JPG-двойника
-          if (!metaMem.has(e.twin.key) && !metaFlight.has(e.twin.key)) await ensureMeta([e.twin]);   // его уже читает другой поток — не ждём (взаимная блокировка), дополним в конце
-          v = mergeTwin(v, metaMem.get(e.twin.key));
-        }
-        remember(e, v);
-      } catch (err) { console.warn(e.path, err); }
-      done++;
-      if (onProgress && (done % 25 === 0 || done === todo.length)) onProgress(done, todo.length);
+// Чтение EXIF — ОДНА общая очередь на всё приложение (8 потоков), сколько бы мест ни просили даты/геометки одновременно:
+// сортировка, галерея по датам, карта, камеры, похожие. Один файл читается один раз; свежий запрос обслуживается первым
+// (открытая сейчас галерея не ждёт, пока дочитается вся карта). На экране — одна строка «Чтение EXIF: для чего» со счётчиком.
+const MetaQ = (() => {
+  const batches = [], wait = new Map(), why = new Map();
+  let running = 0, pending = [];
+  const tl = tally('exif', () => 'Чтение EXIF' + (why.size ? ' — ' + [...why.keys()].join(', ') : ''));
+  function take() {
+    while (batches.length) {
+      const b = batches[batches.length - 1];
+      while (b.i < b.items.length) { const w = wait.get(b.items[b.i++].key); if (w && !w.started) return w; }
+      batches.pop();
+    }
+    return null;
+  }
+  function pump() {
+    while (running < 8) {
+      const w = take(); if (!w) break;
+      w.started = true; running++;
+      readMeta(w.e, pending).catch(() => 'err').then(r => w.res(r)).finally(() => {
+        wait.delete(w.e.key); running--; tl.tick(w.e.key);
+        if (pending.length >= 200 || !wait.size) { const b = pending; pending = []; if (b.length) DB.putMany('meta', b).catch(() => {}); }
+        pump();
+      });
     }
   }
-  try { await Promise.all(Array.from({ length: 8 }, worker)); }
-  finally { for (const e of todo) if (metaFlight.get(e.key) === mine) metaFlight.delete(e.key); release(); }
-  if (others.length) await Promise.all([...new Set(others.map(e => metaFlight.get(e.key)).filter(Boolean))]);
-  if (pending.length) await DB.putMany('meta', pending).catch(() => {});
+  function want(e) { let w = wait.get(e.key); if (!w) { w = { e }; w.p = new Promise(r => { w.res = r; }); wait.set(e.key, w); } return w; }
+  async function request(list, reason, onEach) {
+    if (reason) why.set(reason, (why.get(reason) || 0) + 1);
+    const ws = list.map(want); tl.add(list.map(e => e.key));
+    batches.push({ items: list, i: 0 }); pump();
+    let n = 0;
+    try { return await Promise.all(ws.map(w => w.p.then(r => { n++; onEach && onEach(n, ws.length); return r; }))); }
+    finally { if (reason) { const c = why.get(reason) - 1; c > 0 ? why.set(reason, c) : why.delete(reason); tl.show(); } }
+  }
+  return { request, busy: (k) => wait.has(k) };
+})();
+// Метаданные одного файла: из памяти устройства (IndexedDB) или из самого файла → metaMem. Возвращает 'cache' | 'read'
+async function readMeta(e, pending) {
+  if (e.cloud) { remember(e, e.cloud.meta); return 'read'; }     // Яндекс уже прислал дату и геометку; модели камеры в API нет
+  let res = 'read';
+  try {
+    const f = e.saf ? e.rangeFile() : await e.getFile();
+    // ключ — путь (не id папки): данные не теряются, если папку убрать из списка и добавить снова
+    const stp = `|${e.saf ? e.saf.size : f.size}|${e.saf ? e.saf.mtime : f.lastModified}` + (e.saf ? (SAF_LOC ? '|loc' : '|noloc') : '');   // папки Android: старый кэш (без пометки) мог хранить вырезанные геометки
+    const ck = `m4|${e.path}` + stp;
+    let v = await DB.get('meta', ck).catch(() => null);
+    if (!v) { v = await DB.get('meta', `m3|${e.key}` + stp).catch(() => null); if (v) pending.push([ck, v]); }   // перенос из старого формата
+    if (v) res = 'cache';
+    else {
+      if (isVideo(e)) { const x = await mp4meta(f).catch(() => null); v = metaFrom(x); if (x && x.dur) v.dur = x.dur; }
+      else if (e.saf) {                                            // Android: EXIF из первых 256 КБ, без чтения всего файла
+        let x = await exifr.parse(await f.slice(0, 262144).arrayBuffer(), META_OPTS).catch(() => null);
+        if ((!x || (!x.DateTimeOriginal && x.latitude == null)) && /raw|heic/.test(fmtOf(e.name))) x = await metaParse(await e.getFile(), META_OPTS).catch(() => null);
+        v = metaFrom(x);
+      }
+      else v = metaFrom(await metaParse(f, META_OPTS).catch(() => null));
+      pending.push([ck, v]);
+    }
+    if (e.twin && (v.lat == null || !v.date || !v.model)) {         // не хватает данных — берём у JPG-двойника
+      // двойник читаем здесь же, а не через очередь: поток, ждущий очередь, мог бы её заблокировать. Если его уже читают — дополним позже
+      if (!metaMem.has(e.twin.key) && !MetaQ.busy(e.twin.key)) await readMeta(e.twin, pending).catch(() => {});
+      v = mergeTwin(v, metaMem.get(e.twin.key));
+    }
+    remember(e, v);
+  } catch (err) { console.warn(e.path, err); return 'err'; }
+  return res;
+}
+// Прочитать метаданные для списка (из памяти, кэша или файла). reason — для строки задач («карта», «сортировка по дате»…)
+async function ensureMeta(list, onProgress, reason) {
+  const todo = list.filter(e => !metaMem.has(e.key));
+  let fromCache = 0;
+  if (todo.length) {
+    const rs = await MetaQ.request(todo, reason, onProgress && ((d, n) => { if (d % 25 === 0 || d === n) onProgress(d, n); }));
+    fromCache = rs.filter(r => r === 'cache').length;
+  }
   // RAW, прочитанные раньше без двойника (например, открытые в просмотре до поиска), — дополняем данными JPG
   const need = list.filter(e => e.twin && !e.cloud && (metaMem.get(e.key) || {}).lat == null && !(metaMem.get(e.key) || {}).twinChecked);
   if (need.length) {
-    await ensureMeta(need.map(e => e.twin).filter(t => !metaMem.has(t.key)));
+    await ensureMeta(need.map(e => e.twin).filter(t => !metaMem.has(t.key)), null, reason);
     for (const e of need) { const v = metaMem.get(e.key), t = metaMem.get(e.twin.key); if (v) remember(e, Object.assign(mergeTwin(v, t), { twinChecked: true })); }
   }
   if (todo.length) renderCams();
@@ -2018,7 +2108,7 @@ const passFmt = (name) => { const f = fmtOf(name); return f === 'video' ? flt.fm
 async function applyFilter(list) {
   let out = list.filter(e => passFmt(e.name));
   if (flt.offModels.size) {
-    await ensureMeta(out, (d, n) => status(`Чтение EXIF для фильтра по камерам: ${d} / ${n}`));
+    await ensureMeta(out, null, 'фильтр по камерам');
     out = out.filter(e => !flt.offModels.has((metaMem.get(e.key) || {}).model || NO_CAM));
   }
   return out;
@@ -2070,9 +2160,9 @@ $('camRefresh').onclick = async () => {
   const all = await collect('checked', { cached: true, nofilter: true }); if (!all) return;
   $('camRefresh').disabled = true;
   try {
-    const r = await ensureMeta(all, (d, n) => { progress(d, n); status(`Чтение EXIF: ${d} / ${n}`); });
+    const r = await ensureMeta(all, null, 'список камер');
     status(`Камер: ${new Set([...metaMem.values()].map(v => v.model)).size} · фото: ${all.length} (прочитано ${r.read}, из кэша ${r.fromCache + r.cached})`);
-  } finally { progress(null); $('camRefresh').disabled = false; renderCams(); }
+  } finally { $('camRefresh').disabled = false; renderCams(); }
 };
 
 /* ============================ видео: метаданные MP4/MOV и кадр для миниатюры ============================ */
@@ -2550,7 +2640,7 @@ $('favCopy').onclick = async () => {
         else { const f = await e.getFile(); await Saf.writeFile({ target: t.uri, name: e.name, mime: f.type || 'application/octet-stream', base64: await blobB64(f) }); }
         done++;
       } catch (err) { console.warn('копирование', e.path, err); fail++; }
-      progress(done + fail, list.length); status(`Копирование: ${done + fail} / ${list.length}`);
+      progress(done + fail, list.length);
     }
     progress(null);
     notice(`Скопировано в «${t.name || 'папку'}»: ${done}${fail ? `, ошибок: ${fail}` : ''}.`, !!fail);
@@ -2571,7 +2661,7 @@ $('favCopy').onclick = async () => {
       const w = await (await dir.getFileHandle(name, { create: true })).createWritable();
       await w.write(file); await w.close(); done++;
     } catch (err) { console.warn('копирование', e.path, err); fail++; }
-    progress(done + fail, list.length); status(`Копирование: ${done + fail} / ${list.length}`);
+    progress(done + fail, list.length);
   }
   progress(null);
   notice(`Скопировано в «${dir.name}»: ${done}${fail ? `, ошибок: ${fail}` : ''}. Если имена совпадали — добавлен номер «(2)».`, !!fail);
@@ -2669,7 +2759,7 @@ const Gallery = (() => {
     $('gDates').classList.toggle('on', byDate); $('gFold').hidden = !byDate;
     let groups = null;
     if (byDate) {                                    // дни съёмки: нужен EXIF (кэшируется)
-      await ensureMeta(entries, (d, n) => { progress(d, n); status(`Чтение дат съёмки: ${d} / ${n}`); }); progress(null); status('');
+      await ensureMeta(entries, null, 'галерея по датам');
       if (my !== openTok) return;
       const desc = sortOpts().dir === 'desc', m = new Map();
       for (const e of entries) { const d = dayOf(e); if (!m.has(d)) m.set(d, []); m.get(d).push(e); }
@@ -3758,7 +3848,7 @@ async function scanGps({ fit = true } = {}) {
   $('scan').disabled = true;
   const t0 = performance.now();
   try {
-    const r = await ensureMeta(all, (d, n) => { progress(d, n); status(`Чтение метаданных: ${d} / ${n}`); });
+    const r = await ensureMeta(all, null, 'карта');
     const pts = [];
     const withRaw = $('mapRaw').checked;
     for (const e of all) { const v = metaMem.get(e.key); if (v && v.lat != null && (withRaw || !RAW_RE.test(e.name))) pts.push({ lat: v.lat, lon: v.lon, date: v.date, entry: e }); }
@@ -3768,7 +3858,7 @@ async function scanGps({ fit = true } = {}) {
     if (NATIVE && !SAF_LOC && all.some(e => e.saf))
       notice('Android скрывает геометки в фото: приложению не дан доступ к местоположению в медиафайлах. ' +
         'Разрешите его: Настройки → Приложения → letsseetheworld PhotoViewer → Разрешения → «Фото и видео» (разрешить), затем снова «Найти фото».', true);
-  } finally { progress(null); $('scan').disabled = false; renderCams(); }
+  } finally { $('scan').disabled = false; renderCams(); }
 }
 $('scan').onclick = () => scanGps();
 $('mapRaw').addEventListener('change', () => { saveSettings(); if (mapAll.length) scanGps({ fit: false }); });
